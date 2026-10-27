@@ -1,5 +1,7 @@
 # Entrega da Etapa 1 — 27/10/2026
 
+Registro histórico da base aprovada. Os CRUDs desenvolvidos posteriormente e os resultados atuais estão em [ETAPA2.md](ETAPA2.md).
+
 ## Implementação
 
 Repositório inicialmente vazio, sem commits. Referência visual: nove PNGs em `docs/prototipoFigmaSiteFeira/`, preservados no projeto. Código próprio, sem copiar implementação do Figma. A referência funcional são as especificações originais e as atualizações do último anexo.

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const { products, unavailable } = await getCatalog();
   const { companyName } = await getPublicCompany();
-  const icons = { MONITOR: Monitor, DESKTOP: PcCase, PHONE: Smartphone };
+  const icons = { MONITOR: Monitor, DESKTOP: PcCase, CELLPHONE: Smartphone };
   return <>
     <section className="hero"><div className="container hero-grid"><div>
       <p className="eyebrow">FEIRA INTERNA · OPORTUNIDADE CONSCIENTE</p>

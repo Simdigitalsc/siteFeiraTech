@@ -69,7 +69,7 @@ hr { border: 0; border-top: 1px solid var(--line); }
 .category-card small { color: var(--muted); font-size: 11px; }
 .category-icon { width: 50px; height: 50px; background: #eaf1ff; color: var(--blue); display: grid; place-items: center; border-radius: 12px; flex-shrink: 0; }
 .category-desktop { background: #e8f8f4; color: #09a985; }
-.category-phone { background: #f1edff; color: #865bff; }
+.category-cellphone { background: #f1edff; color: #865bff; }
 .catalog-section { background: var(--surface); }
 .filters { display: grid; grid-template-columns: 1fr 195px 195px; gap: 12px; margin-bottom: 24px; }
 input, select, textarea { width: 100%; border: 1px solid #dbe3ef; border-radius: 9px; min-height: 44px; padding: 11px 14px; background: white; color: var(--navy); font-size: 13px; }
@@ -257,3 +257,46 @@ td a { color: var(--blue); }
   .stat-card { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Gestão administrativa: mantém a identidade da feira com formulários compactos. */
+.admin-form { max-width: 900px; }
+.spec-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 12px; }
+.spec-row .text-button { min-height: 44px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset:disabled { opacity: .72; }
+.form-buttons { display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+.form-buttons .button { width: auto; }
+.checkbox-field { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px !important; padding-block: 10px; }
+.checkbox-field input { width: 18px; height: 18px; min-height: 0; accent-color: var(--blue); }
+.notice-success { background: #eaf9f2; border-color: #cceede; color: #08794f; }
+.admin-toast { position: fixed; bottom: 24px; right: 24px; z-index: 60; width: min(440px, calc(100% - 48px)); display: flex; align-items: center; justify-content: space-between; gap: 20px; box-shadow: 0 10px 30px #091c3e20; margin: 0; }
+.admin-filters { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+.admin-filters > label:first-child { flex: 1; min-width: 200px; }
+.admin-filters select { min-width: 160px; }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 12px; }
+.pagination > div { display: flex; gap: 10px; }
+.row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; max-width: 350px; }
+td .row-actions { min-width: 220px; font-size: 11px; white-space: normal; }
+.row-actions .text-button { font-size: inherit; padding: 0; }
+.inline-action { display: inline-block; }
+.inline-action .notice { white-space: normal; max-width: 300px; min-width: 180px; padding: 10px; margin-block: 7px; font-size: 11px; }
+.danger-text { color: #ae2943; }
+.table-photo { display: block; border-radius: 8px; object-fit: cover; background: var(--surface); }
+.wrap-cell { white-space: normal; min-width: 180px; max-width: 300px; overflow-wrap: anywhere; }
+.image-manager { border-top: 1px solid var(--line); padding-top: 22px; }
+.upload-zone { border: 2px dashed #cbdaf1; border-radius: 10px; padding: 18px; text-align: center; color: var(--blue) !important; cursor: pointer; }
+.upload-zone input { border: 0; padding: 8px; font-size: 12px; }
+.image-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.image-tile { padding: 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.image-tile > img { width: 100%; height: 130px; border-radius: 6px; object-fit: cover; background: var(--surface); }
+.image-tile > .badge { margin-block: 8px; }
+.image-tile label { font-size: 10px; }
+.image-tile input { padding: 8px; font-size: 11px; }
+.image-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; margin-top: 10px; }
+.image-actions .text-button { font-size: inherit; padding: 3px; }
+.stats-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.stat-card { gap: 10px; padding: 18px 12px; }
+@media (max-width: 1400px) { .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .admin-filters > label { width: 100%; } .admin-filters select { width: 100%; } .pagination { flex-direction: column; align-items: flex-start; } .form-buttons { flex-wrap: wrap; } .row-actions { max-width: 100%; } .spec-row { grid-template-columns: 1fr; border-bottom: 1px solid var(--line); padding-bottom: 12px; } }
+@media (max-width: 400px) { .image-grid, .stats-grid { grid-template-columns: 1fr; } }

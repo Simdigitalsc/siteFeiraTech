@@ -4,13 +4,11 @@ import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { consumeAuthAttempt, createSession, destroySession } from "@/lib/auth";
-import { hashPassword, verifyPassword } from "@/lib/password";
+import { hashPassword } from "@/lib/password";
+import { authenticateCredentials } from "@/lib/auth-credentials";
 import { loginSchema, registrationSchema, safeReturnTo } from "@/lib/validation";
 
 export type AuthState = { error?: string };
-
-// Comparação com um hash válido também para identidades inexistentes.
-const dummyHash = hashPassword("dummy-identity-unavailable");
 
 async function login(formData: FormData, role: "ADMIN" | "COLLABORATOR"): Promise<AuthState> {
   const result = loginSchema.safeParse(Object.fromEntries(formData));
@@ -19,9 +17,8 @@ async function login(formData: FormData, role: "ADMIN" | "COLLABORATOR"): Promis
   let ownerId: string;
   try {
     if (!await consumeAuthAttempt(email, `login:${role}`)) return { error: "Muitas tentativas. Aguarde 15 minutos." };
-    const user = role === "ADMIN" ? await db.admin.findUnique({ where: { email } }) : await db.collaborator.findUnique({ where: { email } });
-    const valid = await verifyPassword(password, user?.passwordHash ?? await dummyHash);
-    if (!user || !user.active || !valid) return { error: "E-mail ou senha inválidos, ou acesso inativo." };
+    const user = await authenticateCredentials(db, role, email, password);
+    if (!user) return { error: "E-mail ou senha inválidos, ou acesso inativo." };
     ownerId = user.id;
     await createSession(role, ownerId);
   } catch {

@@ -36,6 +36,8 @@ test("cadastro normaliza dados e recusa senha curta e CPF inválido", () => {
   assert.equal(result.phone, "00000000000");
   assert.equal(registrationSchema.safeParse({ ...input, password: "123456" }).success, false);
   assert.equal(registrationSchema.safeParse({ ...input, cpf: "11111111111" }).success, false);
+  assert.equal(registrationSchema.safeParse({ ...input, cpf: "abc00000000191" }).success, false);
+  assert.equal(registrationSchema.safeParse({ ...input, cpf: "000.00000191" }).success, false);
 });
 test("redirect de autenticação permite apenas caminhos públicos esperados", () => {
   for (const value of ["https://evil.test", "//evil.test", "/admin", "/\\evil.test", "/%2f%2fevil.test", null]) assert.equal(safeReturnTo(value), "/carrinho");

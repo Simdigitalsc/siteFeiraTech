@@ -35,10 +35,12 @@ services:
       APP_URL: ${APP_URL:-http://localhost:3000}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
       DOCUMENT_STORAGE_PATH: /app/storage/documents
+      IMAGE_STORAGE_PATH: /app/storage/product-images
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
       - sale_documents:/app/storage/documents
+      - product_images:/app/storage/product-images
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -59,3 +61,4 @@ services:
 volumes:
   postgres_data:
   sale_documents:
+  product_images:

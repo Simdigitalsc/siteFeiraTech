@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 
-export const categoryLabels = { MONITOR: "Monitores", DESKTOP: "Desktops", PHONE: "Celulares" } as const;
+export const categoryLabels = { MONITOR: "Monitores", DESKTOP: "Desktops", CELLPHONE: "Celulares" } as const;
 const productSelect = {
   id: true, name: true, category: true, brand: true, model: true, price: true,
   description: true, specifications: true,

@@ -51,7 +51,7 @@ async function main() {
       { id: "demo-monitor-dell", name: 'Monitor Dell 22"', category: Category.MONITOR, brand: "Dell", model: "P2219H", price: "120.00", specifications: { Tela: '22"', Resolução: "1920 × 1080", Conexões: "HDMI / DisplayPort" }, count: 3 },
       { id: "demo-monitor-lg", name: 'Monitor LG 24"', category: Category.MONITOR, brand: "LG", model: "24MK430H", price: "180.00", specifications: { Tela: '24"', Painel: "IPS", Resolução: "1920 × 1080" }, count: 2 },
       { id: "demo-desktop-dell", name: "Desktop Dell OptiPlex", category: Category.DESKTOP, brand: "Dell", model: "3060 SFF", price: "350.00", specifications: { Processador: "Intel Core i5", Memória: "8 GB", Armazenamento: "SSD 240 GB" }, count: 2 },
-      { id: "demo-phone-motorola", name: "Motorola Moto G32", category: Category.PHONE, brand: "Motorola", model: "Moto G32", price: "280.00", specifications: { Tela: '6,5"', Memória: "4 GB", Armazenamento: "128 GB" }, count: 3 },
+      { id: "demo-phone-motorola", name: "Motorola Moto G32", category: Category.CELLPHONE, brand: "Motorola", model: "Moto G32", price: "280.00", specifications: { Tela: '6,5"', Memória: "4 GB", Armazenamento: "128 GB" }, count: 3 },
     ];
     for (const [index, product] of products.entries()) {
       const { count, ...data } = product;
@@ -69,7 +69,7 @@ async function main() {
         if (existing) continue;
         await tx.equipmentUnit.create({ data: {
           productId: data.id, ...identifiers,
-          accessories: product.category === Category.PHONE ? "Carregador e cabo USB" : "Cabo de alimentação",
+          accessories: product.category === Category.CELLPHONE ? "Carregador e cabo USB" : "Cabo de alimentação",
           condition: unit === 1 ? "Bom, com sinais de uso" : "Regular, com marcas externas",
           knownDefects: unit === 1 ? "Riscos leves na carcaça" : "Marcas e pequenos riscos na carcaça; verificar na retirada",
           operatingCondition: "Funções básicas verificadas pela TI (dados demonstrativos)",

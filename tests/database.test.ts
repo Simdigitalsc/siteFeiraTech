@@ -26,6 +26,11 @@ test("nova migration preserva dados existentes e as proteções anteriores", asy
   assert.deepEqual(settings, { ...companyDefaults, welcomeMessage: "Mensagem existente", pickupInstructions: "Instrução existente", active: false, companyDocument: null, paymentInstructions: "" });
   const triggers = (await db.query<{ tgname: string }>('SELECT tgname FROM pg_trigger WHERE NOT tgisinternal')).rows.map((row) => row.tgname);
   for (const trigger of ["immutable_sale_snapshot", "protect_frozen_sale", "completed_sale_integrity", "sold_unit_integrity", "document_requires_snapshot"]) assert.ok(triggers.includes(trigger), trigger);
+  await db.exec(`INSERT INTO "Product" ("id", "name", "category", "brand", "model", "price", "description", "updatedAt") VALUES ('legacy-phone', 'Celular existente', 'PHONE', 'Marca', 'Modelo', 100, 'Descrição', NOW());
+    INSERT INTO "ProductImage" ("id", "productId", "url", "alt") VALUES ('legacy-image', 'legacy-phone', '/images/equipment.svg', 'Foto antiga');`);
+  await db.exec(await readFile(new URL("202610270004_admin_cruds/migration.sql", root), "utf8"));
+  assert.equal((await db.query<{ category: string }>('SELECT "category" FROM "Product" WHERE "id" = $1', ["legacy-phone"])).rows[0].category, "CELLPHONE");
+  assert.deepEqual((await db.query('SELECT "url", "storageKey" FROM "ProductImage" WHERE "id" = $1', ["legacy-image"])).rows[0], { url: "/images/equipment.svg", storageKey: null });
 });
 
 test("migrations PostgreSQL e invariantes do domínio (PGlite apenas em memória nos testes)", async (t) => {

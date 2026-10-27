@@ -9,7 +9,7 @@ export type CatalogItem = {
   id: string; name: string; category: string; brand: string; model: string;
   price: string; stock: number; image: string | null; imageAlt: string;
 };
-const labels: Record<string, string> = { MONITOR: "Monitores", DESKTOP: "Desktops", PHONE: "Celulares" };
+const labels: Record<string, string> = { MONITOR: "Monitores", DESKTOP: "Desktops", CELLPHONE: "Celulares" };
 export function Catalog({ products, unavailable }: { products: CatalogItem[]; unavailable: boolean }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");

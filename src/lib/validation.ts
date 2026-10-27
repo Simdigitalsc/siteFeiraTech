@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const optionalIdentifier = z.string().trim().nullish().transform((value) => value || null);
+const optionalIdentifier = z.string().trim().max(150).nullish().transform((value) => value || null);
 export const equipmentIdentifiersSchema = z.object({
   serialNumber: optionalIdentifier,
   assetNumber: optionalIdentifier,
@@ -19,6 +19,9 @@ export function isValidCpf(value: string): boolean {
 }
 
 export const emailSchema = z.string().trim().toLowerCase().email("Informe um e-mail válido.").max(254);
+export const cpfSchema = z.string().trim().max(18)
+  .regex(/^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/, "Informe um CPF válido, com 11 dígitos ou no formato 000.000.000-00.")
+  .transform((value) => value.replace(/\D/g, "")).refine(isValidCpf, "Informe um CPF válido.");
 export const passwordSchema = z.string().min(12, "Use pelo menos 12 caracteres na senha.").max(128);
 export const loginSchema = z.object({
   email: emailSchema,
@@ -26,7 +29,7 @@ export const loginSchema = z.object({
 });
 export const registrationSchema = z.object({
   fullName: z.string().trim().min(5, "Informe o nome completo.").max(150),
-  cpf: z.string().max(18).transform((v) => v.replace(/\D/g, "")).refine(isValidCpf, "Informe um CPF válido."),
+  cpf: cpfSchema,
   email: emailSchema,
   department: z.string().trim().min(2, "Informe o setor.").max(100),
   phone: z.string().max(22).transform((v) => v.replace(/\D/g, "")).refine((v) => /^\d{10,15}$/.test(v), "Informe um telefone válido."),

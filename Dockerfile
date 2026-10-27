@@ -27,7 +27,7 @@ RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nod
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=build --chown=nextjs:nodejs /app/public ./public
-RUN mkdir -p /app/storage/documents && chown -R nextjs:nodejs /app/storage
+RUN mkdir -p /app/storage/documents /app/storage/product-images && chown -R nextjs:nodejs /app/storage
 USER nextjs
 EXPOSE 3000
 CMD ["node", "server.js"]
