@@ -8,7 +8,7 @@ const productSelect = {
   description: true, specifications: true,
   images: { orderBy: { position: "asc" as const } },
   units: { where: { status: "AVAILABLE" as const }, select: {
-    id: true, assetNumber: true, accessories: true, condition: true, knownDefects: true, operatingCondition: true,
+    id: true, assetNumber: true, serialNumber: true, accessories: true, condition: true, knownDefects: true, operatingCondition: true,
   } },
   _count: { select: { units: { where: { status: "AVAILABLE" as const } } } },
 } satisfies Prisma.ProductSelect;

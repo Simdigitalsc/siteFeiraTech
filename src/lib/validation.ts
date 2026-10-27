@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+const optionalIdentifier = z.string().trim().nullish().transform((value) => value || null);
+export const equipmentIdentifiersSchema = z.object({
+  serialNumber: optionalIdentifier,
+  assetNumber: optionalIdentifier,
+}).refine((unit) => unit.serialNumber !== null || unit.assetNumber !== null, {
+  message: "Informe o número de série ou o patrimônio da unidade.",
+  path: ["assetNumber"],
+});
+
 export function isValidCpf(value: string): boolean {
   if (!/^\d{11}$/.test(value) || /^(\d)\1{10}$/.test(value)) return false;
   return [9, 10].every((length) => {

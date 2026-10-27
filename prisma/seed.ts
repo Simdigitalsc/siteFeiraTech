@@ -1,7 +1,8 @@
 import "dotenv/config";
 import { PrismaClient, Category, EquipmentStatus } from "@prisma/client";
 import { hashPassword } from "../src/lib/password";
-import { emailSchema, passwordSchema } from "../src/lib/validation";
+import { emailSchema, equipmentIdentifiersSchema, passwordSchema } from "../src/lib/validation";
+import { companyDefaults } from "../src/lib/settings-defaults";
 
 const db = new PrismaClient();
 
@@ -25,6 +26,12 @@ async function main() {
   if (![adminEmail, collaboratorEmail].every((email) => email.endsWith("@example.test"))) throw new Error("Seed aceita apenas e-mails fictícios @example.test.");
   const passwordHash = await hashPassword(password);
   await db.$transaction(async (tx) => {
+    const settings = await tx.settings.upsert({ where: { id: "fair" }, update: {}, create: {
+      id: "fair", ...companyDefaults, companyDocument: null,
+      welcomeMessage: "Encontre equipamentos com preços especiais e dê uma nova oportunidade à tecnologia.",
+      paymentInstructions: "A equipe de TI confirmará os valores e as condições de pagamento antes da venda.",
+      pickupInstructions: "A equipe de TI confirmará disponibilidade e data de retirada.",
+    } });
     await tx.admin.upsert({ where: { email: adminEmail }, update: {}, create: { name: "Administrador Demonstração", email: adminEmail, passwordHash } });
     for (const [i, name, email, department, active] of [
       [1, "Colaborador Exemplo Um", collaboratorEmail, "Tecnologia", true],
@@ -36,7 +43,7 @@ async function main() {
         cpf: syntheticCpf(String(i).padStart(9, "0")), phone: "00000000000",
       } });
     }
-    for (const [index, name, role] of [[11, "Representante Exemplo", "Representante da Sim Digital"], [12, "Pessoa Autorizada Exemplo A", "Analista"], [13, "Pessoa Autorizada Exemplo B", "Assistente"]] as const) {
+    for (const [index, name, role] of [[11, "Representante Exemplo", `Representante da ${settings.companyName}`], [12, "Pessoa Autorizada Exemplo A", "Analista"], [13, "Pessoa Autorizada Exemplo B", "Assistente"]] as const) {
       const cpf = syntheticCpf(String(index).padStart(9, "0"));
       await tx.authorizedPerson.upsert({ where: { cpf }, update: {}, create: { cpf, name, role } });
     }
@@ -51,8 +58,17 @@ async function main() {
       await tx.product.upsert({ where: { id: data.id }, update: {}, create: { ...data, description: "Equipamento usado da feira interna. Consulte a avaliação individual de cada unidade antes de solicitar.", images: { create: { url: "/images/equipment.svg", alt: `Ilustração de equipamento; fotos reais de ${data.name} serão cadastradas pela TI.`, position: 0 } } } });
       for (let unit = 1; unit <= count; unit++) {
         const assetNumber = `DEMO-${index + 1}00${unit}`;
-        await tx.equipmentUnit.upsert({ where: { assetNumber }, update: {}, create: {
-          productId: data.id, assetNumber, serialNumber: `FICTICIO-${index + 1}-${unit}`,
+        const serialNumber = `FICTICIO-${index + 1}-${unit}`;
+        const identifiers = equipmentIdentifiersSchema.parse({
+          serialNumber: unit === 1 ? null : serialNumber,
+          assetNumber: unit === 2 ? null : assetNumber,
+        });
+        // Busca ambos os identificadores mantém idempotência com o seed anterior,
+        // que preenchia série e patrimônio em todas as unidades.
+        const existing = await tx.equipmentUnit.findFirst({ where: { OR: [{ assetNumber }, { serialNumber }] }, select: { id: true } });
+        if (existing) continue;
+        await tx.equipmentUnit.create({ data: {
+          productId: data.id, ...identifiers,
           accessories: product.category === Category.PHONE ? "Carregador e cabo USB" : "Cabo de alimentação",
           condition: unit === 1 ? "Bom, com sinais de uso" : "Regular, com marcas externas",
           knownDefects: unit === 1 ? "Riscos leves na carcaça" : "Marcas e pequenos riscos na carcaça; verificar na retirada",
@@ -61,9 +77,12 @@ async function main() {
         } });
       }
     }
-    await tx.settings.upsert({ where: { id: "fair" }, update: {}, create: {
-      id: "fair", welcomeMessage: "Encontre equipamentos com preços especiais e dê uma nova oportunidade à tecnologia.",
-      pickupInstructions: "A equipe de TI confirmará disponibilidade, pagamento e data de retirada.",
+    // Apenas dado demonstrativo; não reserva/baixa estoque e não cria Sale.
+    const collaborator = await tx.collaborator.findUniqueOrThrow({ where: { email: collaboratorEmail }, select: { id: true } });
+    const requestProduct = await tx.product.findUniqueOrThrow({ where: { id: "demo-monitor-dell" }, select: { id: true, price: true } });
+    await tx.purchaseRequest.upsert({ where: { id: "demo-request-pending" }, update: {}, create: {
+      id: "demo-request-pending", collaboratorId: collaborator.id,
+      items: { create: { productId: requestProduct.id, quantity: 1, unitPriceSnapshot: requestProduct.price } },
     } });
   });
   console.info("Seed fictício concluído. Credenciais: SEED_ADMIN_EMAIL, SEED_COLLABORATOR_EMAIL e SEED_PASSWORD do .env. Registros existentes preservados.");

@@ -8,7 +8,8 @@ Base da Etapa 1 da feira interna de equipamentos usados. Next.js 16 (App Router)
 - Cadastro e login de colaboradores; login administrativo separado. Cookies, tokens e permissões independentes. Colaboradores inativos não entram e suas sessões deixam de autorizar acesso.
 - Carrinho como **layout base protegido**, ainda sem inclusão de itens, finalização ou envio da solicitação.
 - Dashboard e consultas administrativas de produtos, colaboradores, pessoas autorizadas, vendas e configurações. Histórico individual preparado para documentos. Os formulários de gestão administrativa serão desenvolvidos posteriormente.
-- Schema, duas migrations, seed fictício, Docker e armazenamento privado preparado para mais de um tipo de documento por venda.
+- Schema, três migrations, seed fictício, Docker e armazenamento privado preparado para mais de um tipo de documento por venda.
+- Solicitações modeladas separadamente das vendas, por produto e sem movimentar unidades físicas. O envio pelo carrinho ainda não está implementado.
 - Nenhuma emissão de PDF, WhatsApp API, gateway, ERP, reserva automática, e-mail ou notificação.
 
 As referências visuais fornecidas estão em `docs/prototipoFigmaSiteFeira/` (nome real da pasta). Foram inspecionadas as nove imagens: landing page, categorias, catálogo, carrinho vazio, login administrativo, dashboard, produto e configurações. A identidade usa azul, fundo claro, cards arredondados e menu administrativo azul-escuro. Não havia captura de detalhes ou layout mobile; essas telas foram adaptadas aos mesmos componentes. As fotos do protótipo não foram extraídas dos screenshots: a base usa ilustração SVG própria e deixa os campos de imagens prontos para fotografias reais. A fonte usa Segoe UI/Arial local, sem baixar fontes no build.
@@ -35,6 +36,7 @@ prisma/
   migrations/
     202610270001_initial/     # SQL gerado por Prisma migrate diff
     202610270002_integrity/   # CHECKs, índice parcial e triggers PostgreSQL
+    202610270003_requests_settings_identifiers/ # solicitações, identificadores opcionais e empresa
   seed.ts
 public/images/                # ilustração local de equipamentos
 tests/                        # segurança e regras SQL
@@ -43,18 +45,23 @@ storage/                      # conteúdo privado ignorado pelo Git
 docs/                         # referências e relatório de validação
 ```
 
-O [schema Prisma completo](prisma/schema.prisma) é a referência integral das entidades e relacionamentos. Os modelos são `Admin`, `Collaborator`, `AuthorizedPerson`, `Product`, `ProductImage`, `EquipmentUnit`, `Sale`, `SaleSnapshot`, `SaleDocument`, `Settings`, `Session` e `AuthThrottle`.
+O [schema Prisma completo](prisma/schema.prisma) é a referência integral das entidades e relacionamentos. Os modelos são `Admin`, `Collaborator`, `AuthorizedPerson`, `Product`, `ProductImage`, `EquipmentUnit`, `PurchaseRequest`, `PurchaseRequestItem`, `Sale`, `SaleSnapshot`, `SaleDocument`, `Settings`, `Session` e `AuthThrottle`.
 
 ## Modelagem e regras importantes
 
-- `Product` descreve o modelo comercial; preço é `Decimal(12,2)`. Não existe campo manual de estoque. `EquipmentUnit` tem série e patrimônio únicos, conservação, acessórios, funcionamento, defeitos e status próprios.
+- `Product` descreve o modelo comercial; preço é `Decimal(12,2)`. Não existe campo manual de estoque. `EquipmentUnit` tem série e patrimônio opcionais, únicos quando preenchidos, e exige pelo menos um deles. A validação Zod normaliza texto vazio/espaços para `null`; uma constraint PostgreSQL também impede INSERT/UPDATE sem identificação ou com identificadores em branco. Cada unidade mantém conservação, acessórios, funcionamento, defeitos e status próprios. A interface exibe o patrimônio ou, na ausência dele, o número de série.
 - Consultas públicas consideram produtos ativos. A disponibilidade é a contagem de unidades `AVAILABLE` daquele produto; `SOLD`, `RESERVED` e `INACTIVE` não entram na contagem. Marcar uma unidade como vendida muda a próxima consulta automaticamente.
+- `PurchaseRequest` representa a solicitação inicial do colaborador, com status `PENDING` (default), `APPROVED`, `REJECTED` ou `CANCELLED`. `PurchaseRequestItem` referencia **Product**, com quantidade inteira positiva e `unitPriceSnapshot` não negativo em `Decimal(12,2)`. Uma solicitação tem no máximo uma linha por produto; a quantidade agrega as unidades desejadas. Há índices por colaborador/data, status/data e produto. O preço capturado não depende de alterações futuras no preço do produto. Criar solicitação ou alterar seu status não cria `Sale`, não reserva e não baixa estoque; a unidade física será escolhida pela TI ao confirmar uma venda. A criação de solicitações pela interface ainda é uma etapa futura.
 - `Sale` vincula colaborador e unidade exata. Referências de representante e testemunhas são opcionais em rascunhos; uma venda concluída exige as três pessoas, snapshot e unidade `SOLD`. A mesma pessoa não pode ser as duas testemunhas. Um índice parcial impede duas vendas concluídas da mesma unidade.
 - `SaleSnapshot` é uma relação 1:1 com a venda e congela todos os campos pedidos, inclusive funcionamento, CPF do representante, valores, datas e condições de pagamento. Triggers bloqueiam UPDATE/DELETE do snapshot e alterações das referências/finanças da venda após congelamento. Atualizar cadastros não modifica o histórico congelado. O status da venda pode evoluir.
+- No snapshot, série/patrimônio também aceitam `null`, preservando a ausência do identificador na origem, mas pelo menos um deve estar preenchido. A nova migration não altera snapshots antigos nem remove os triggers existentes.
 - A futura finalização deve validar pessoas ativas, copiar os dados para o snapshot, atualizar a unidade para `SOLD` e concluir a venda na **mesma transação**. O trigger de consistência é validado no COMMIT. A operação de venda ainda não é exposta nesta etapa.
 - `SaleDocument` suporta `PURCHASE_TERM` e `DELIVERY_RECEIPT`, vinculados à venda, com chave privada, nome, tipo MIME, tamanho e SHA-256. Documentos exigem snapshot. Não são gerados PDFs nem expostos links de download nesta etapa. O acesso futuro deverá passar por rota autenticada e validar propriedade/perfil.
 - Para pagamento integral, usar saldo/quantidade/valor de parcelas iguais a zero e primeira parcela nula. Para parcelamento, saldo positivo até o total, quantidade/valor positivos e data obrigatória. A política de arredondamento financeiro será definida no fluxo posterior.
 - Exclusão de cadastros vinculados a vendas é restringida; usar o campo `active` nos cadastros. Sessões usam FKs com exclusão em cascata.
+- `Settings` separa `paymentInstructions` de `pickupInstructions` e inclui `companyName`, `companyDocument` opcional, `companyCity` e `companyState`. Os defaults do banco são Sim Digital, Florianópolis e SC. A interface lê o cadastro via `src/lib/settings.ts`; `src/lib/settings-defaults.ts` concentra o fallback quando o banco/cadastro estiver indisponível. Os testes mantêm esse fallback alinhado aos defaults SQL, sem valores da empresa espalhados pelos componentes. A consulta administrativa exibe os novos campos, ainda sem edição.
+
+A terceira migration é incremental: mantém os índices únicos dos identificadores, permite `NULL`, cria as novas tabelas e acrescenta as configurações sem sobrescrever valores existentes. Em registros antigos de `Settings`, `paymentInstructions` começa vazio; `pickupInstructions` é preservado para revisão posterior. Unidades/snapshots antigos sem identificador válido devem ser revisados antes de aplicar a constraint; a migration recusa dados inválidos em vez de inventar identificação ou reescrever histórico imutável.
 
 ## Requisitos
 
@@ -133,7 +140,7 @@ Após **executar com sucesso o seed** no banco:
 
 No `.env` local preparado nesta sessão, `SEED_PASSWORD` foi definido como **`FeiraTech-Dev-2026!`**. Esse valor é apenas fictício; a execução do seed ainda depende do PostgreSQL. Em uma nova cópia do projeto, escolha outro valor no `.env`. O README não é uma fonte de credenciais em execução.
 
-O seed cria 1 admin, 3 colaboradores, 3 pessoas autorizadas, 4 produtos, 10 unidades físicas (8 disponíveis e 2 inativas) e configurações iniciais. Não cria vendas nem PDFs. CPFs são sintéticos com verificadores, telefones são placeholders e e-mails usam domínio de teste. O seed usa transação e upserts sem sobrescrever cadastros existentes, inclusive senhas/status: editar `SEED_PASSWORD` e rodar novamente não redefine a senha de uma conta já criada.
+O seed cria 1 admin, 3 colaboradores, 3 pessoas autorizadas, 4 produtos, 10 unidades físicas (8 disponíveis e 2 inativas), configurações iniciais e 1 solicitação `PENDING` demonstrativa com 1 item e o preço atual do produto capturado. Há exemplos de unidades só com patrimônio, só com série e com ambos. Não cria vendas nem PDFs e a solicitação não altera estoque. CPFs são sintéticos com verificadores, telefones são placeholders e e-mails usam domínio de teste. O seed usa transação, upserts e busca por ambos os identificadores para preservar também unidades criadas pelo seed anterior. Não sobrescreve cadastros existentes, inclusive senhas/status/configurações: editar `SEED_PASSWORD` e rodar novamente não redefine a senha de uma conta já criada.
 
 ## Segurança e operação
 

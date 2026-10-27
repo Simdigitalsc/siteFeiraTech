@@ -24,7 +24,7 @@ export async function getAdminAuthorizedPeople() {
 }
 export async function getAdminSales() {
   await requireAdmin();
-  return db.sale.findMany({ include: { snapshot: true, collaborator: { select: { fullName: true } }, equipmentUnit: { select: { assetNumber: true, product: { select: { name: true } } } }, _count: { select: { documents: true } } }, orderBy: { saleDate: "desc" }, take: 100 });
+  return db.sale.findMany({ include: { snapshot: true, collaborator: { select: { fullName: true } }, equipmentUnit: { select: { assetNumber: true, serialNumber: true, product: { select: { name: true } } } }, _count: { select: { documents: true } } }, orderBy: { saleDate: "desc" }, take: 100 });
 }
 export async function getAdminSettings() {
   await requireAdmin();

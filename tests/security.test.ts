@@ -1,7 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { hashPassword, verifyPassword } from "../src/lib/password";
-import { isValidCpf, registrationSchema, safeReturnTo } from "../src/lib/validation";
+import { equipmentIdentifiersSchema, isValidCpf, registrationSchema, safeReturnTo } from "../src/lib/validation";
+import { formatEquipmentIdentifier } from "../src/lib/equipment";
+
+test("unidade exige pelo menos série ou patrimônio e normaliza identificadores vazios", () => {
+  for (const input of [{}, { serialNumber: null, assetNumber: null }, { serialNumber: "  ", assetNumber: "\t\n" }]) {
+    assert.equal(equipmentIdentifiersSchema.safeParse(input).success, false);
+  }
+  assert.deepEqual(equipmentIdentifiersSchema.parse({ serialNumber: " SERIAL-1 ", assetNumber: " " }), { serialNumber: "SERIAL-1", assetNumber: null });
+  assert.deepEqual(equipmentIdentifiersSchema.parse({ assetNumber: " ATIVO-1 " }), { serialNumber: null, assetNumber: "ATIVO-1" });
+  assert.equal(equipmentIdentifiersSchema.safeParse({ serialNumber: "S1", assetNumber: "A1" }).success, true);
+  assert.equal(formatEquipmentIdentifier({ serialNumber: "S1", assetNumber: null }), "Série S1");
+  assert.equal(formatEquipmentIdentifier({ serialNumber: null, assetNumber: "A1" }), "Patrimônio A1");
+});
 
 test("scrypt gera salts distintos, verifica senha e rejeita senha errada/hash inválido", async () => {
   const password = "Senha-de-teste-2026!";
