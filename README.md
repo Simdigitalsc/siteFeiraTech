@@ -1,0 +1,167 @@
+# Feira Tech | Sim Digital
+
+Base da Etapa 1 da feira interna de equipamentos usados. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 6.19.3 e PostgreSQL 17. O Prisma foi fixado em uma versão estável; não foi adotada a versão 8 release candidate disponível no momento da implementação.
+
+## Escopo entregue
+
+- Catálogo público com pesquisa, categorias, disponibilidade derivada de unidades `AVAILABLE` e detalhes da avaliação individual.
+- Cadastro e login de colaboradores; login administrativo separado. Cookies, tokens e permissões independentes. Colaboradores inativos não entram e suas sessões deixam de autorizar acesso.
+- Carrinho como **layout base protegido**, ainda sem inclusão de itens, finalização ou envio da solicitação.
+- Dashboard e consultas administrativas de produtos, colaboradores, pessoas autorizadas, vendas e configurações. Histórico individual preparado para documentos. Os formulários de gestão administrativa serão desenvolvidos posteriormente.
+- Schema, duas migrations, seed fictício, Docker e armazenamento privado preparado para mais de um tipo de documento por venda.
+- Nenhuma emissão de PDF, WhatsApp API, gateway, ERP, reserva automática, e-mail ou notificação.
+
+As referências visuais fornecidas estão em `docs/prototipoFigmaSiteFeira/` (nome real da pasta). Foram inspecionadas as nove imagens: landing page, categorias, catálogo, carrinho vazio, login administrativo, dashboard, produto e configurações. A identidade usa azul, fundo claro, cards arredondados e menu administrativo azul-escuro. Não havia captura de detalhes ou layout mobile; essas telas foram adaptadas aos mesmos componentes. As fotos do protótipo não foram extraídas dos screenshots: a base usa ilustração SVG própria e deixa os campos de imagens prontos para fotografias reais. A fonte usa Segoe UI/Arial local, sem baixar fontes no build.
+
+## Estrutura
+
+```text
+src/
+  app/
+    (public)/                 # landing, categorias, detalhes e carrinho
+    actions/auth.ts           # Server Actions de autenticação
+    admin/
+      login/
+      (protected)/            # dashboard e menu administrativo
+        colaboradores/[id]/   # histórico do colaborador
+    entrar/                   # login do colaborador
+    cadastro/
+    globals.css
+    layout.tsx
+  components/                 # identidade, catálogo, formulários e navegação
+  lib/                        # Prisma, autenticação, validação e consultas
+prisma/
+  schema.prisma               # schema completo e fonte da modelagem
+  migrations/
+    202610270001_initial/     # SQL gerado por Prisma migrate diff
+    202610270002_integrity/   # CHECKs, índice parcial e triggers PostgreSQL
+  seed.ts
+public/images/                # ilustração local de equipamentos
+tests/                        # segurança e regras SQL
+scripts/smoke.mjs             # verificações HTTP sem login
+storage/                      # conteúdo privado ignorado pelo Git
+docs/                         # referências e relatório de validação
+```
+
+O [schema Prisma completo](prisma/schema.prisma) é a referência integral das entidades e relacionamentos. Os modelos são `Admin`, `Collaborator`, `AuthorizedPerson`, `Product`, `ProductImage`, `EquipmentUnit`, `Sale`, `SaleSnapshot`, `SaleDocument`, `Settings`, `Session` e `AuthThrottle`.
+
+## Modelagem e regras importantes
+
+- `Product` descreve o modelo comercial; preço é `Decimal(12,2)`. Não existe campo manual de estoque. `EquipmentUnit` tem série e patrimônio únicos, conservação, acessórios, funcionamento, defeitos e status próprios.
+- Consultas públicas consideram produtos ativos. A disponibilidade é a contagem de unidades `AVAILABLE` daquele produto; `SOLD`, `RESERVED` e `INACTIVE` não entram na contagem. Marcar uma unidade como vendida muda a próxima consulta automaticamente.
+- `Sale` vincula colaborador e unidade exata. Referências de representante e testemunhas são opcionais em rascunhos; uma venda concluída exige as três pessoas, snapshot e unidade `SOLD`. A mesma pessoa não pode ser as duas testemunhas. Um índice parcial impede duas vendas concluídas da mesma unidade.
+- `SaleSnapshot` é uma relação 1:1 com a venda e congela todos os campos pedidos, inclusive funcionamento, CPF do representante, valores, datas e condições de pagamento. Triggers bloqueiam UPDATE/DELETE do snapshot e alterações das referências/finanças da venda após congelamento. Atualizar cadastros não modifica o histórico congelado. O status da venda pode evoluir.
+- A futura finalização deve validar pessoas ativas, copiar os dados para o snapshot, atualizar a unidade para `SOLD` e concluir a venda na **mesma transação**. O trigger de consistência é validado no COMMIT. A operação de venda ainda não é exposta nesta etapa.
+- `SaleDocument` suporta `PURCHASE_TERM` e `DELIVERY_RECEIPT`, vinculados à venda, com chave privada, nome, tipo MIME, tamanho e SHA-256. Documentos exigem snapshot. Não são gerados PDFs nem expostos links de download nesta etapa. O acesso futuro deverá passar por rota autenticada e validar propriedade/perfil.
+- Para pagamento integral, usar saldo/quantidade/valor de parcelas iguais a zero e primeira parcela nula. Para parcelamento, saldo positivo até o total, quantidade/valor positivos e data obrigatória. A política de arredondamento financeiro será definida no fluxo posterior.
+- Exclusão de cadastros vinculados a vendas é restringida; usar o campo `active` nos cadastros. Sessões usam FKs com exclusão em cascata.
+
+## Requisitos
+
+- Node.js 22.12+ ou 24 LTS e npm.
+- PostgreSQL acessível, local ou remoto. Alternativamente, Docker Engine/Desktop com Compose v2.
+- No PowerShell com execução de scripts bloqueada, usar `npm.cmd` e `npx.cmd` em vez de `npm` e `npx`. Não é necessário alterar a política do Windows.
+
+## Variáveis de ambiente
+
+Copie `.env.example` para `.env` e substitua os valores indicados. O `.env` é ignorado pelo Git e excluído da imagem Docker. Foi preparado um `.env` local com valores exclusivamente fictícios para esta implementação; não o utilize em produção.
+
+| Variável | Uso |
+| --- | --- |
+| `DATABASE_URL` | URL PostgreSQL para Prisma na execução local; exemplo `postgresql://usuario:senha@localhost:5432/feiratech?schema=public` |
+| `POSTGRES_USER` | Usuário que o Compose cria no PostgreSQL |
+| `POSTGRES_PASSWORD` | Senha do banco no Compose; alinhar com a URL local |
+| `POSTGRES_DB` | Nome do banco no Compose |
+| `APP_URL` | Endereço público esperado da aplicação, reservado para os fluxos posteriores |
+| `SESSION_COOKIE_SECURE` | `false` somente para HTTP local; `true` em produção com HTTPS |
+| `SEED_ADMIN_EMAIL` | E-mail fictício do administrador (`@example.test`) |
+| `SEED_COLLABORATOR_EMAIL` | E-mail fictício do colaborador (`@example.test`) |
+| `SEED_PASSWORD` | Senha de desenvolvimento, mínimo 12 caracteres; nunca enviada ao frontend |
+| `DOCUMENT_STORAGE_PATH` | Diretório privado reservado para PDFs futuros; no container `/app/storage/documents` |
+
+Senhas em URLs devem usar percent-encoding quando contiverem caracteres reservados. Para o Compose, pode-se gerar uma senha aleatória hexadecimal sem caracteres reservados. As credenciais PostgreSQL só são criadas automaticamente na **primeira inicialização** do volume; editar o `.env` depois não altera usuários já existentes.
+
+Não é necessário `SESSION_SECRET`: a sessão é opaca, usa 32 bytes aleatórios e persiste apenas SHA-256 do token no banco.
+
+## Executar com Node e PostgreSQL
+
+```powershell
+Copy-Item .env.example .env  # somente se ainda não tiver .env; configure antes de prosseguir
+npm.cmd ci
+npm.cmd run db:generate
+npm.cmd run db:validate
+npm.cmd run db:migrate
+npm.cmd run db:seed
+npm.cmd run dev
+```
+
+Acesse `http://localhost:3000`. O login administrativo está em `/admin/login`; o colaborador entra por `/entrar` e se cadastra por `/cadastro`. Para novos desenvolvimentos do banco, use `npm.cmd run db:dev -- --name nome_da_alteracao`. Para aplicar as migrations já versionadas, use `db:migrate` (não `db push`). O arquivo de integridade é indispensável, pois o schema Prisma isolado não representa os triggers.
+
+Sem PostgreSQL, `npm.cmd run dev` ainda permite abrir a landing page e os formulários. O catálogo mostra indisponibilidade, login/cadastro não completam e não existe persistência simulada.
+
+## Executar com Docker
+
+Com Docker instalado, configure o `.env` e rode:
+
+```powershell
+# Banco para desenvolvimento com Node no host:
+docker compose up -d db
+npm.cmd run db:migrate
+npm.cmd run db:seed
+npm.cmd run dev
+
+# Ou toda a aplicação em containers:
+docker compose up -d --build
+# Seed explicitamente opcional e somente em desenvolvimento:
+docker compose --profile development run --rm seed
+```
+
+O serviço `migrate` aguarda a saúde do banco e aplica migrations antes de iniciar `app`. O seed não roda automaticamente. A URL dentro dos containers usa `db`, não `localhost`. Portas são publicadas apenas em `127.0.0.1`; para Linux, configure um proxy reverso HTTPS no host, `APP_URL` e cookie seguro. O usuário do container da aplicação não é root. Os volumes `postgres_data` e `sale_documents` preservam banco e documentos.
+
+O serviço usa uma imagem de produção também ao testar Docker localmente. O `.env` local precisa ter `SESSION_COOKIE_SECURE=false` para HTTP local. Em produção, configure `true` e HTTPS. Não envie o `.env` ao Git. O seed rejeita `NODE_ENV=production`; o serviço opcional `seed` define desenvolvimento deliberadamente. Não use dados fictícios nem esse serviço no banco de produção. O provisionamento inicial de um administrador real deve ocorrer por procedimento controlado antes do deploy definitivo.
+
+## Credenciais fictícias
+
+Após **executar com sucesso o seed** no banco:
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Administrador | `admin@example.test` (ou `SEED_ADMIN_EMAIL`) | valor de `SEED_PASSWORD` no `.env` |
+| Colaborador ativo | `colaborador@example.test` (ou `SEED_COLLABORATOR_EMAIL`) | mesmo `SEED_PASSWORD` |
+| Colaboradora ativa | `colaboradora2@example.test` | mesmo `SEED_PASSWORD` |
+| Colaborador inativo | `inativo@example.test` | login recusado mesmo com senha correta |
+
+No `.env` local preparado nesta sessão, `SEED_PASSWORD` foi definido como **`FeiraTech-Dev-2026!`**. Esse valor é apenas fictício; a execução do seed ainda depende do PostgreSQL. Em uma nova cópia do projeto, escolha outro valor no `.env`. O README não é uma fonte de credenciais em execução.
+
+O seed cria 1 admin, 3 colaboradores, 3 pessoas autorizadas, 4 produtos, 10 unidades físicas (8 disponíveis e 2 inativas) e configurações iniciais. Não cria vendas nem PDFs. CPFs são sintéticos com verificadores, telefones são placeholders e e-mails usam domínio de teste. O seed usa transação e upserts sem sobrescrever cadastros existentes, inclusive senhas/status: editar `SEED_PASSWORD` e rodar novamente não redefine a senha de uma conta já criada.
+
+## Segurança e operação
+
+Senhas são processadas por scrypt com salt individual de 16 bytes (`N=32768`, `r=8`, `p=1`), sem texto puro no banco. Validação Zod ocorre no servidor, normalizando e-mails, CPF e telefone. Não existe recuperação por e-mail nesta etapa.
+
+Cookies separados, HttpOnly, SameSite=Lax e prazo fixo de oito horas. Login rotaciona a sessão do respectivo cookie; logout revoga no banco. Cada acesso protegido revalida expiração, perfil e status ativo no banco. O layout e as consultas administrativas exigem admin no servidor; o carrinho exige colaborador. Uma sessão administrativa não autoriza o carrinho e uma sessão de colaborador não autoriza o painel.
+
+O `src/proxy.ts` verifica as sessões antes do streaming das rotas protegidas; páginas e consultas revalidam permissões no servidor. Server Actions usam a verificação de origem do Next.js. Limite de oito tentativas por identidade/operação a cada 15 minutos é persistido e incrementado atomicamente no PostgreSQL. A proteção de borda por origem/IP poderá ser configurada no proxy Linux. A futura manutenção deve remover registros expirados de `Session` e `AuthThrottle`. Nunca registrar senhas ou tokens em logs.
+
+O `package.json` fixa via `overrides` a dependência transitiva `deepmerge-ts` em 8.0.2 para corrigir [GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx) no carregamento da configuração Prisma. A API `deepmerge` utilizada foi preservada, e geração/validação/build foram repetidos com a correção.
+
+## Validações
+
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run db:validate
+npm.cmd run build
+npm.cmd run test:smoke
+```
+
+Os testes SQL usam **PGlite em memória exclusivamente como dependência de desenvolvimento**, aplicando os arquivos reais de migration e verificando constraints/triggers. Isso não altera o datasource Prisma e não substitui PostgreSQL na aplicação. Os testes não geram PDFs nem criam vendas no banco real.
+
+O teste HTTP inicia o build de produção em `127.0.0.1:3100`, verifica páginas públicas, cabeçalho de segurança e redirects de todas as rotas administrativas e do carrinho, e encerra o servidor. Requer porta 3100 livre e build pronto.
+
+Consulte [docs/ETAPA1.md](docs/ETAPA1.md) para resultados e pendências concretas desta sessão. Integração real Prisma/PostgreSQL, login completo persistido, seed e build da imagem Linux devem ser validados quando o ambiente estiver disponível.
+
+## Próxima etapa, após revisão
+
+Primeiro aplicar migrations/seed e validar os acessos reais em PostgreSQL. Depois revisar a base visual com fotos reais, completar gestão de produtos/unidades, colaboradores e pessoas autorizadas, edição de configurações e montagem de solicitações autenticadas. O registro transacional de vendas e a geração dos PDFs virão em etapas próprias, com o modelo de documento fornecido e snapshots preservados. Esta entrega encerra a Etapa 1 para revisão.

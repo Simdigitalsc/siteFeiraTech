@@ -1,0 +1,42 @@
+import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
+
+// Requer npm run build. Não usa banco nem credenciais; verifica fronteiras públicas.
+const port = 3100;
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], { stdio: ["ignore", "pipe", "pipe"] });
+let output = "";
+server.stdout.on("data", (chunk) => { output += chunk.toString(); });
+server.stderr.on("data", (chunk) => { output += chunk.toString(); });
+try {
+  await new Promise((resolve, reject) => {
+    const deadline = setTimeout(() => { clearInterval(poll); reject(new Error("Servidor não iniciou em 20 segundos.")); }, 20000);
+    const poll = setInterval(() => {
+      if (output.includes("Ready")) { clearTimeout(deadline); clearInterval(poll); resolve(); }
+    }, 100);
+    server.once("exit", (code) => { clearTimeout(deadline); clearInterval(poll); reject(new Error(`Servidor encerrou: ${code}`)); });
+  });
+  const base = `http://127.0.0.1:${port}`;
+  for (const path of ["/", "/entrar", "/cadastro", "/admin/login"]) {
+    const response = await fetch(`${base}${path}`, { redirect: "manual" });
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    const html = await response.text();
+    assert.ok(html.includes('lang="pt-BR"'), path);
+    if (path === "/") assert.ok(html.includes("nova oportunidade."));
+    console.info(`OK público ${path} → 200`);
+  }
+  for (const path of ["/admin", "/admin/produtos", "/admin/colaboradores", "/admin/pessoas-autorizadas", "/admin/vendas", "/admin/configuracoes", "/admin/colaboradores/qualquer-id"]) {
+    const response = await fetch(`${base}${path}`, { redirect: "manual" });
+    assert.equal(response.status, 307, path);
+    assert.equal(new URL(response.headers.get("location"), base).pathname, "/admin/login");
+    console.info(`OK protegido ${path} → login admin`);
+  }
+  const cart = await fetch(`${base}/carrinho`, { redirect: "manual" });
+  assert.equal(cart.status, 307);
+  const login = new URL(cart.headers.get("location"), base);
+  assert.equal(login.pathname, "/entrar");
+  assert.equal(login.searchParams.get("next"), "/carrinho");
+  console.info("OK carrinho → login colaborador com retorno ao carrinho");
+} finally {
+  server.kill();
+}
