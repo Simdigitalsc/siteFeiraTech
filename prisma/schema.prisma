@@ -38,6 +38,8 @@ enum PaymentMethod {
   CASH
   PAYROLL_DEDUCTION
   BANK_TRANSFER
+  BOLETO
+  OTHER
 }
 
 enum DocumentType {
@@ -57,6 +59,7 @@ model Admin {
   passwordHash String
   active       Boolean   @default(true)
   sessions     Session[]
+  conversions  SaleConversion[]
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
@@ -153,6 +156,7 @@ model PurchaseRequest {
   collaborator   Collaborator          @relation(fields: [collaboratorId], references: [id], onDelete: Restrict)
   status         RequestStatus         @default(PENDING)
   items          PurchaseRequestItem[]
+  completedAt    DateTime?
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
 
@@ -192,13 +196,39 @@ model PurchaseRequestItem {
   product           Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
   quantity          Int
   unitPriceSnapshot Decimal         @db.Decimal(12, 2)
+  sales             Sale[]
+  conversions       SaleConversion[]
 
   @@unique([requestId, productId])
   @@index([productId])
 }
 
+// Conferência administrativa persistida; não reserva nem altera unidades.
+model SaleConversion {
+  id            String              @id @default(uuid())
+  requestItemId String
+  requestItem   PurchaseRequestItem @relation(fields: [requestItemId], references: [id], onDelete: Restrict)
+  adminId       String
+  admin         Admin               @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  input         Json
+  sourceHash    String              @db.VarChar(64)
+  expiresAt     DateTime
+  confirmedAt   DateTime?
+  createdAt     DateTime            @default(now())
+  sales         Sale[]
+
+  @@index([requestItemId])
+  @@index([expiresAt])
+}
+
 model Sale {
   id                   String            @id @default(cuid())
+  number               Int               @unique @default(autoincrement())
+  requestItemId        String?
+  requestItem          PurchaseRequestItem? @relation(fields: [requestItemId], references: [id], onDelete: Restrict)
+  requestUnitIndex     Int?
+  conversionId         String?
+  conversion           SaleConversion?   @relation(fields: [conversionId], references: [id], onDelete: Restrict)
   collaboratorId       String
   collaborator         Collaborator      @relation(fields: [collaboratorId], references: [id], onDelete: Restrict)
   equipmentUnitId      String
@@ -224,6 +254,8 @@ model Sale {
 
   @@index([collaboratorId, saleDate])
   @@index([equipmentUnitId, status])
+  @@unique([requestItemId, requestUnitIndex])
+  @@index([conversionId])
 }
 
 // Registro append-only: migration bloqueia UPDATE/DELETE no PostgreSQL.
@@ -258,10 +290,15 @@ model SaleSnapshot {
   firstInstallmentDate        DateTime?     @db.Date
   paymentMethod               PaymentMethod
   saleDate                    DateTime
+  companyName                 String        @default("")
+  companyDocument             String?
+  companyCity                 String        @default("")
+  companyState                String        @default("")
+  termTemplateHash            String?       @db.VarChar(64)
   createdAt                   DateTime      @default(now())
 }
 
-// Chaves privadas de armazenamento; acesso futuro exigirá autorização no servidor.
+// Chaves privadas de armazenamento; leitura exige autorização e integridade no servidor.
 model SaleDocument {
   id         String       @id @default(cuid())
   saleId     String

@@ -96,7 +96,7 @@ test("CRUDs administrativos via Prisma e PostgreSQL isolado (PGlite socket somen
     const reserved = await db.equipmentUnit.findUniqueOrThrow({ where: { id: unit.id } });
     await assert.rejects(service.saveUnit(unitInput, { id: unit.id, version: reserved.updatedAt.toISOString() }), /vendidas ou reservadas/);
     await assert.rejects(service.deleteUnit(unit.id), /vendida, reservada/);
-    await db.equipmentUnit.update({ where: { id: unit.id }, data: { status: "SOLD" } });
+    await assert.rejects(db.equipmentUnit.update({ where: { id: unit.id }, data: { status: "SOLD" } }));
     await assert.rejects(service.deleteUnit(unit.id), /vendida, reservada/);
   });
 

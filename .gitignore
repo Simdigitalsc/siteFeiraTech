@@ -11,3 +11,5 @@ storage/*
 !storage/.gitkeep
 *.log
 .DS_Store
+tmp/pdfs/
+output/pdf/

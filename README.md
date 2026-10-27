@@ -1,6 +1,6 @@
 # Feira Tech | Sim Digital
 
-Etapas 1, 2 e 3 da feira interna de equipamentos usados. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 6.19.3 e PostgreSQL 17. O Prisma permanece fixado em uma versão estável.
+Etapas 1 a 4 da feira interna de equipamentos usados. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 6.19.3 e PostgreSQL 17. O Prisma permanece fixado em uma versão estável.
 
 ## Escopo entregue
 
@@ -11,10 +11,12 @@ Etapas 1, 2 e 3 da feira interna de equipamentos usados. Next.js 16 (App Router)
 - CRUDs administrativos de produtos, unidades físicas, colaboradores e pessoas autorizadas: cadastro, consulta, edição, ativação/desativação e exclusão segura. Busca, filtros e paginação de 15 registros; confirmações para exclusão, desativação e redefinição de senha.
 - Fotografias com upload múltiplo, miniaturas, descrição, escolha da principal, reordenação e remoção. Especificações do produto editadas por pares de característica/valor.
 - Redefinição de senha separada e encerramento das sessões anteriores. Área `/minha-conta` com perfil, CPF mascarado e histórico de solicitações com valores capturados.
-- Schema, cinco migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado reservado para mais de um tipo de documento por venda. Vendas continuam somente em consulta.
+- Schema, seis migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado para mais de um tipo de documento por venda.
 - Solicitações `PurchaseRequest` criadas pelo carrinho, com número amigável `FT-000123`, preço definido pelo servidor, validação de estoque e envio idempotente. Admin consulta e altera status sem reservar nem vender equipamentos.
 - Link oficial `wa.me` gerado somente após a gravação da solicitação, com mensagem pronta. Número da TI configurável em Admin → Configurações. Não há envio automático de mensagem por API.
-- Nenhuma emissão de PDF, WhatsApp API, gateway, ERP, reserva automática, e-mail ou notificação.
+- Conversão administrativa de itens aprovados: seleção de unidades AVAILABLE, pagamentos por unidade, representante e duas testemunhas ativas distintas, conferência, confirmação transacional e código FTV. Cada unidade gera uma Sale, um snapshot imutável e um termo PDF privado.
+- Vendas com filtros e detalhes congelados, histórico administrativo e Minhas compras com visualização/download autorizado. Solicitações totalmente convertidas possuem completedAt, separado da aprovação.
+- Recibo de entrega, assinatura digital, WhatsApp API, gateway, ERP, reserva automática, e-mail e notificação permanecem fora do escopo.
 
 As referências visuais fornecidas estão em `docs/prototipoFigmaSiteFeira/` (nome real da pasta). Foram inspecionadas as nove imagens: landing page, categorias, catálogo, carrinho vazio, login administrativo, dashboard, produto e configurações. A identidade usa azul, fundo claro, cards arredondados e menu administrativo azul-escuro. Não havia captura de detalhes ou layout mobile; essas telas foram adaptadas aos mesmos componentes. As fotos do protótipo não foram extraídas dos screenshots: a base usa ilustração SVG própria e deixa os campos de imagens prontos para fotografias reais. A fonte usa Segoe UI/Arial local, sem baixar fontes no build.
 
@@ -28,6 +30,8 @@ src/
     actions/admin.ts          # ações autenticadas dos CRUDs
     actions/purchase.ts       # carrinho e envio autenticado de solicitações
     actions/request-admin.ts  # status administrativo e WhatsApp da TI
+    actions/sales.ts          # conferência e confirmação administrativa de vendas
+    documentos/[id]/          # entrega privada de PDF com autorização
     admin/
       login/
       (protected)/            # dashboard e menu administrativo
@@ -74,8 +78,8 @@ O [schema Prisma completo](prisma/schema.prisma) é a referência integral das e
 - `Sale` vincula colaborador e unidade exata. Referências de representante e testemunhas são opcionais em rascunhos; uma venda concluída exige as três pessoas, snapshot e unidade `SOLD`. A mesma pessoa não pode ser as duas testemunhas. Um índice parcial impede duas vendas concluídas da mesma unidade.
 - `SaleSnapshot` é uma relação 1:1 com a venda e congela todos os campos pedidos, inclusive funcionamento, CPF do representante, valores, datas e condições de pagamento. Triggers bloqueiam UPDATE/DELETE do snapshot e alterações das referências/finanças da venda após congelamento. Atualizar cadastros não modifica o histórico congelado. O status da venda pode evoluir.
 - No snapshot, série/patrimônio também aceitam `null`, preservando a ausência do identificador na origem, mas pelo menos um deve estar preenchido. A nova migration não altera snapshots antigos nem remove os triggers existentes.
-- A futura finalização deve validar pessoas ativas, copiar os dados para o snapshot, atualizar a unidade para `SOLD` e concluir a venda na **mesma transação**. O trigger de consistência é validado no COMMIT. A operação de venda ainda não é exposta nesta etapa.
-- `SaleDocument` suporta `PURCHASE_TERM` e `DELIVERY_RECEIPT`, vinculados à venda, com chave privada, nome, tipo MIME, tamanho e SHA-256. Documentos exigem snapshot. Não são gerados PDFs nem expostos links de download nesta etapa. O acesso futuro deverá passar por rota autenticada e validar propriedade/perfil.
+- A confirmação administrativa valida pessoas ativas, copia os dados para o snapshot, atualiza a unidade para `SOLD` e conclui a venda na **mesma transação**, com geração do PDF e metadados. Triggers de consistência são validados no COMMIT. SaleConversion registra conferência e idempotência; completedAt marca a solicitação totalmente convertida.
+- `SaleDocument` suporta `PURCHASE_TERM` e `DELIVERY_RECEIPT`, vinculados à venda, com chave privada, nome, tipo MIME, tamanho e SHA-256. Documentos exigem snapshot. Termos de compra são gerados na confirmação e lidos pela rota autenticada `/documentos/[id]`, que valida propriedade/perfil e integridade. Recibos não são emitidos nesta etapa.
 - Para pagamento integral, usar saldo/quantidade/valor de parcelas iguais a zero e primeira parcela nula. Para parcelamento, saldo positivo até o total, quantidade/valor positivos e data obrigatória. A política de arredondamento financeiro será definida no fluxo posterior.
 - Exclusão de cadastros vinculados a vendas é restringida; usar o campo `active` nos cadastros. Sessões usam FKs com exclusão em cascata.
 - Produto com qualquer unidade, solicitação ou carrinho vinculado não pode ser excluído. Colaborador com venda/solicitação, pessoa autorizada vinculada a venda/termo e unidade com histórico de venda também não podem ser excluídos. A interface oferece desativação e explica os bloqueios. Exclusões usam transação, travas de registro e FKs; arquivos de fotos são removidos somente após o commit.
@@ -91,7 +95,7 @@ O botão Enviar solicitação primeiro grava a `PurchaseRequest`. Só depois ten
 
 ## Requisitos
 
-- Node.js 22.12+ ou 24 LTS e npm.
+- Node.js 22.13+ ou 24 LTS e npm (mínimo alinhado às ferramentas de inspeção do PDF).
 - PostgreSQL acessível, local ou remoto. Alternativamente, Docker Engine/Desktop com Compose v2.
 - No PowerShell com execução de scripts bloqueada, usar `npm.cmd` e `npx.cmd` em vez de `npm` e `npx`. Não é necessário alterar a política do Windows.
 
@@ -110,7 +114,7 @@ Copie `.env.example` para `.env` e substitua os valores indicados. O `.env` é i
 | `SEED_ADMIN_EMAIL` | E-mail fictício do administrador (`@example.test`) |
 | `SEED_COLLABORATOR_EMAIL` | E-mail fictício do colaborador (`@example.test`) |
 | `SEED_PASSWORD` | Senha de desenvolvimento, mínimo 12 caracteres; nunca enviada ao frontend |
-| `DOCUMENT_STORAGE_PATH` | Diretório privado reservado para PDFs futuros; no container `/app/storage/documents` |
+| `DOCUMENT_STORAGE_PATH` | Diretório privado dos termos PDF; no container `/app/storage/documents` |
 | `IMAGE_STORAGE_PATH` | Fotos públicas reprocessadas; default local `./storage/product-images`, no container `/app/storage/product-images` |
 
 Senhas em URLs devem usar percent-encoding quando contiverem caracteres reservados. Para o Compose, pode-se gerar uma senha aleatória hexadecimal sem caracteres reservados. As credenciais PostgreSQL só são criadas automaticamente na **primeira inicialização** do volume; editar o `.env` depois não altera usuários já existentes.
@@ -199,14 +203,22 @@ npm.cmd run test:smoke
 npm.cmd run test:http
 ```
 
-Os testes SQL usam **PGlite em memória exclusivamente como dependência de desenvolvimento**, aplicando os arquivos reais de migration e verificando constraints/triggers. Os testes de CRUD também usam o Prisma Client real via socket PostgreSQL isolado e storage temporário. Isso não altera o datasource da aplicação e não substitui o PostgreSQL do ambiente local/produção. Os testes não geram PDFs nem criam vendas no banco real.
+Os testes SQL usam **PGlite em memória exclusivamente como dependência de desenvolvimento**, aplicando os arquivos reais de migration e verificando constraints/triggers. Os testes de CRUD e vendas usam o Prisma Client real via socket PostgreSQL isolado e storage temporário; geram PDFs reais com dados fictícios. Isso não altera o datasource da aplicação, não grava no banco real e não substitui o PostgreSQL do ambiente local/produção. Os testes de chamadas concorrentes no banco isolado não substituem o teste de contenção com conexões simultâneas no PostgreSQL 17.
 
-`test:smoke` inicia o build em `127.0.0.1:3100`, verifica páginas públicas e redirects administrativos/carrinho/conta e encerra o servidor. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as cinco migrations com Prisma migrate deploy**, executa o seed duas vezes e verifica ausência de drift entre schema e banco. Abre 20 páginas administrativas, catálogo público sem identificadores físicos, carrinho/conferência/conta e detalhes próprios. Verifica isolamento entre colaboradores e bloqueio por perfil/status. Usa opções específicas do socket de teste sem alterar `.env`, e encerra os processos e o banco ao terminar. Não é uma alternativa de banco para rodar a aplicação.
+`test:smoke` inicia o build em `127.0.0.1:3100`, verifica páginas públicas, redirects e recusa de documento sem sessão. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as seis migrations com Prisma migrate deploy**, executa o seed duas vezes e verifica ausência de drift entre schema e banco. Abre 20 páginas administrativas anteriores, catálogo, carrinho/conta e isolamento de solicitações. Também verifica conversão/conferência, vendas, históricos e PDFs via HTTP, incluindo SHA-256, download autenticado e bloqueio de outro colaborador/anônimo. Encerra processos, storage temporário e banco; não altera `.env`.
 
-Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md) e o relatório atual [docs/ETAPA3.md](docs/ETAPA3.md) para rotas, arquivos, resultados e roteiro manual. A aplicação das migrations no PostgreSQL persistente e o build da imagem Linux continuam pendentes no ambiente atual.
+Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md), [docs/ETAPA3.md](docs/ETAPA3.md) e o relatório atual [docs/ETAPA4.md](docs/ETAPA4.md). A aplicação das migrations no PostgreSQL persistente e o build da imagem Linux continuam pendentes no ambiente atual.
 
 ## Validar a Etapa 3
 
 Com PostgreSQL disponível e migrations/seed aplicados, configure o WhatsApp da TI pelo admin e confira publicação/estoque dos produtos. Como visitante, explore o catálogo, filtros e detalhes; ao adicionar, entre ou cadastre-se e volte ao produto. Como colaborador, monte o carrinho, altere quantidades, confira CPF mascarado/itens/preços e envie. Verifique o número `FT-…`, histórico e mensagem pronta; o WhatsApp só abre depois da gravação. Como admin, use Solicitações para consultar e alterar status, confirmando que estoque e vendas não mudaram. Confira também os CRUDs da Etapa 2 e a publicação de novos produtos.
 
-Esta entrega termina na **Etapa 3** para revisão. Escolha de unidade para venda, registro final de venda, mudança para SOLD, termos/recibos, assinatura, pagamentos, ERP, WhatsApp API e reservas automáticas permanecem fora do escopo. A Etapa 4 não foi iniciada.
+## Validar a Etapa 4
+
+Com PostgreSQL disponível, rode `npm.cmd run db:migrate`, `npm.cmd run db:seed` (somente desenvolvimento) e `npm.cmd run dev`. Entre como admin, revise Configurações e as três pessoas autorizadas, aprove a solicitação demonstrativa e abra **Converter em venda**. Selecione uma unidade e três responsáveis distintos, informe pagamento e confira. Somente **Confirmar venda e gerar termo** cria a venda, baixa a unidade e grava o PDF. Abra Vendas, detalhes e o histórico do colaborador; entre como colaborador para visualizar Minhas compras. O roteiro completo e casos de recusa estão em [docs/ETAPA4.md](docs/ETAPA4.md).
+
+O termo usa PDFKit, fontes Noto Sans locais e o texto/timbrado extraídos de `docs/termo de compra de equipamento.docx`. As cláusulas são preservadas. A data, empresa, pessoas, equipamento e pagamentos são preenchidos pelo snapshot. Arquivos ficam em `DOCUMENT_STORAGE_PATH` (padrão `./storage/documents`), nunca em public; somente `/documentos/[id]` autoriza e verifica SHA-256 antes da entrega. Faça backup coordenado de banco e arquivos e preserve os assets da versão emitida. No Docker, o volume `sale_documents` já está configurado. Não é necessário Word/LibreOffice no servidor.
+
+Para inspecionar um exemplo fictício: `node node_modules/tsx/dist/cli.mjs scripts/pdf-qa.ts` gera PDF e PNGs em `tmp/pdfs/`, ignorados pelo Git. A conferência expira após 15 minutos e precisa ser refeita se os dados mudarem. Parcelas precisam somar exatamente o saldo em centavos; não há distribuição automática de diferenças. Consulte o relatório sobre rollback e conciliação de arquivos após interrupção abrupta.
+
+Esta entrega termina na **Etapa 4**. O PDF de recibo de entrega não foi implementado; `DELIVERY_RECEIPT` e múltiplos documentos por venda foram preservados.

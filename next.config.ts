@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: { "/**": ["./assets/term/**/*", "./node_modules/pdfkit/js/data/**/*"] },
   experimental: { serverActions: { bodySizeLimit: "42mb" } },
   async headers() {
     return [{ source: "/:path*", headers: [

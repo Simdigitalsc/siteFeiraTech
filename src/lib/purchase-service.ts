@@ -130,7 +130,8 @@ export class PurchaseService {
     return this.transaction(async (tx, ownerId) => {
       const profile = await tx.collaborator.findUniqueOrThrow({ where: { id: ownerId }, select: profileSelect });
       const requests = await tx.purchaseRequest.findMany({ where: { collaboratorId: ownerId }, include: { items: { select: { quantity: true, unitPriceSnapshot: true } } }, orderBy: { number: "desc" } });
-      return { profile, requests: requests.map((request) => ({ id: request.id, number: request.number, status: request.status, createdAt: request.createdAt, itemCount: request.items.reduce((sum, item) => sum + item.quantity, 0), total: total(request.items).toFixed(2) })) };
+      const sales = await tx.sale.findMany({ where: { collaboratorId: ownerId, status: "COMPLETED" }, include: { snapshot: true, documents: { select: { id: true, fileName: true, type: true } } }, orderBy: { number: "desc" } });
+      return { profile, sales, requests: requests.map((request) => ({ id: request.id, number: request.number, status: request.status, createdAt: request.createdAt, completedAt: request.completedAt, itemCount: request.items.reduce((sum, item) => sum + item.quantity, 0), total: total(request.items).toFixed(2) })) };
     });
   }
   async requestDetail(rawId: unknown) {
@@ -144,7 +145,7 @@ export class PurchaseService {
       const settings = await tx.settings.findUnique({ where: { id: "fair" }, select: { itWhatsapp: true } });
       const items = request.items.map((item) => ({ name: item.product.name, quantity: item.quantity, unitPrice: item.unitPriceSnapshot.toFixed(2) }));
       const sum = total(request.items).toFixed(2);
-      return { id: request.id, number: request.number, status: request.status, createdAt: request.createdAt, collaborator: request.collaborator,
+      return { id: request.id, number: request.number, status: request.status, createdAt: request.createdAt, completedAt: request.completedAt, collaborator: request.collaborator,
         items, total: sum, whatsapp: whatsappLink(settings?.itWhatsapp ?? null, { number: request.number, collaborator: request.collaborator, items, total: sum }) };
     });
   }

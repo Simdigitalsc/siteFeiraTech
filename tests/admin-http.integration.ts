@@ -8,6 +8,12 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { PrismaClient } from "@prisma/client";
 import { PurchaseService } from "../src/lib/purchase-service";
 import { requestCode } from "../src/lib/request-utils";
+import { SaleService } from "../src/lib/sale-service";
+import { PurchaseTermRenderer } from "../src/lib/term-pdf";
+import { LocalDocumentStorage } from "../src/lib/document-storage";
+import { mkdtemp, readdir, rmdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 async function freePort() {
   return new Promise<number>((resolve, reject) => {
@@ -32,6 +38,10 @@ test("migrations/seed reais por Prisma e páginas HTTP com perfis separados", { 
   const DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres?connection_limit=1&sslmode=disable&pgbouncer=true&statement_cache_size=0`;
   const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL, NODE_ENV: "development", SEED_ADMIN_EMAIL: "admin@example.test", SEED_COLLABORATOR_EMAIL: "colaborador@example.test", SEED_PASSWORD: "Senha-ficticia-testes-2026!", PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK: "1" };
   const db = new PrismaClient({ datasourceUrl: DATABASE_URL });
+  const directory = await mkdtemp(path.join(tmpdir(), "feiratech-http-terms-"));
+  env.DOCUMENT_STORAGE_PATH = directory;
+  const storage = new LocalDocumentStorage(directory);
+  t.after(async () => { for (const key of await readdir(directory)) await storage.remove(key); await rmdir(directory); });
   t.after(async () => { await db.$disconnect(); await socket.stop(); await pg.close(); });
   const migrationOutput = await command(["node_modules/prisma/build/index.js", "migrate", "deploy"], env);
   assert.ok(migrationOutput.includes("applied") || migrationOutput.includes("aplicad"));
@@ -122,6 +132,32 @@ test("migrations/seed reais por Prisma e páginas HTTP com perfis separados", { 
   const forbiddenHtml = await forbidden.text();
   assert.ok(!forbiddenHtml.includes(requestCode(submitted.number))); assert.ok(forbiddenHtml.includes("Página não encontrada"));
   assert.equal(await db.sale.count(), 0); assert.equal(await db.equipmentUnit.count({ where: { status: "AVAILABLE" } }), 8);
+  await db.purchaseRequest.update({ where: { id: submitted.id }, data: { status: "APPROVED" } });
+  const item = await db.purchaseRequestItem.findFirstOrThrow({ where: { requestId: submitted.id } });
+  const available = await db.equipmentUnit.findFirstOrThrow({ where: { productId: item.productId, status: "AVAILABLE" } });
+  const people = await db.authorizedPerson.findMany({ where: { active: true }, take: 3 });
+  const saleService = new SaleService(db, storage, new PurchaseTermRenderer(), async () => ({ ownerId: admin.id }));
+  const conversion = await saleService.prepare({ requestItemId: item.id, saleDate: "2026-10-27", representativeId: people[0].id, witness1Id: people[1].id, witness2Id: people[2].id, units: [{ equipmentUnitId: available.id, payment: { totalValue: item.unitPriceSnapshot.toFixed(2), installmentBalance: "0", installmentCount: 0, installmentValue: "0", firstInstallmentDate: "", paymentMethod: "PIX" } }] });
+  for (const url of [`/admin/solicitacoes/${submitted.id}/converter/${item.id}`, `/admin/vendas/conferencia/${conversion.id}`]) {
+    const response = await fetch(`${base}${url}`, { headers: { Cookie: cookie } }); const html = await response.text();
+    assert.equal(response.status, 200); assert.ok(!html.includes("Não foi possível carregar esta página"));
+    assert.ok(html.includes(url.includes("conferencia") ? "Confirmar venda e gerar termo" : "Revisar dados da venda"));
+  }
+  const sales = await saleService.confirm(conversion.id);
+  const document = await db.saleDocument.findFirstOrThrow({ where: { saleId: sales[0].id } });
+  for (const url of ["/admin/vendas", `/admin/vendas/${sales[0].id}`, `/admin/colaboradores/${collaborator.id}`, "/minha-conta"]) {
+    const response = await fetch(`${base}${url}`, { headers: url === "/minha-conta" ? collaboratorCookie : { Cookie: cookie } }); const html = await response.text();
+    assert.equal(response.status, 200, url); assert.ok(html.includes("Visualizar termo"), url); assert.ok(!html.includes("Não foi possível carregar esta página"), url);
+    assert.ok(!html.includes(document.storageKey), "Chave privada não deve ser serializada");
+  }
+  for (const headers of [{ Cookie: cookie }, collaboratorCookie]) {
+    const response = await fetch(`${base}/documentos/${document.id}?download=1`, { headers });
+    assert.equal(response.status, 200); assert.equal(response.headers.get("content-type"), "application/pdf");
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/); assert.match(response.headers.get("content-disposition") ?? "", /attachment/);
+    const bytes = Buffer.from(await response.arrayBuffer()); assert.equal(createHash("sha256").update(bytes).digest("hex"), document.sha256);
+  }
+  for (const headers of [new Headers(), new Headers({ Cookie: `ft_collaborator=${secondToken}` })]) assert.equal((await fetch(`${base}/documentos/${document.id}`, { headers })).status, 404);
+  console.info("Conversão, conferência, vendas, históricos e PDFs autenticados/isolados verificados via HTTP.");
   await db.admin.update({ where: { id: admin.id }, data: { active: false } });
   assert.equal((await fetch(`${base}/admin/produtos`, { headers: { Cookie: cookie }, redirect: "manual" })).status, 307);
   console.info(`${pages.length} páginas administrativas, catálogo sem identificadores, carrinho/conferência/conta e isolamento de solicitações verificados.`);

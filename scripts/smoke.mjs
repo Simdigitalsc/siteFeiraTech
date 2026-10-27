@@ -32,6 +32,7 @@ try {
     console.info(`OK protegido ${path} → login admin`);
   }
   const cart = await fetch(`${base}/carrinho`, { redirect: "manual" });
+  assert.equal((await fetch(`${base}/documentos/documento-inexistente`, { redirect: "manual" })).status, 404);
   assert.equal(cart.status, 307);
   const login = new URL(cart.headers.get("location"), base);
   assert.equal(login.pathname, "/entrar");
