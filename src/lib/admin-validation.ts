@@ -23,6 +23,7 @@ export const productSchema = z.object({
     return z.NEVER;
   }),
   active: z.boolean(),
+  published: z.boolean().default(false),
 }).strict();
 
 export const imageManifestSchema = z.array(z.object({

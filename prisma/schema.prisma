@@ -73,6 +73,7 @@ model Collaborator {
   sessions     Session[]
   sales        Sale[]
   requests     PurchaseRequest[]
+  cart         Cart?
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 }
@@ -100,13 +101,16 @@ model Product {
   description    String                @db.Text
   specifications Json                  @default("{}")
   active         Boolean               @default(true)
+  published      Boolean               @default(false)
   images         ProductImage[]
   units          EquipmentUnit[]
   requestItems   PurchaseRequestItem[]
+  cartItems      CartItem[]
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
 
   @@index([active, category])
+  @@index([active, published, category])
 }
 
 model ProductImage {
@@ -143,6 +147,8 @@ model EquipmentUnit {
 // Solicitação por produto, sem selecionar, reservar ou baixar unidades físicas.
 model PurchaseRequest {
   id             String                @id @default(cuid())
+  number         Int                   @unique @default(autoincrement())
+  submissionKey  String?               @unique
   collaboratorId String
   collaborator   Collaborator          @relation(fields: [collaboratorId], references: [id], onDelete: Restrict)
   status         RequestStatus         @default(PENDING)
@@ -152,6 +158,30 @@ model PurchaseRequest {
 
   @@index([collaboratorId, createdAt])
   @@index([status, createdAt])
+}
+
+// Carrinho autenticado, compartilhado somente entre sessões do mesmo colaborador.
+model Cart {
+  id             String       @id @default(cuid())
+  collaboratorId String       @unique
+  collaborator   Collaborator @relation(fields: [collaboratorId], references: [id], onDelete: Cascade)
+  revision       Int          @default(0)
+  checkoutToken  String?      @unique
+  reviewHash     String?
+  reviewedAt     DateTime?
+  items          CartItem[]
+  updatedAt      DateTime     @updatedAt
+}
+
+model CartItem {
+  cartId    String
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity  Int
+
+  @@id([cartId, productId])
+  @@index([productId])
 }
 
 model PurchaseRequestItem {

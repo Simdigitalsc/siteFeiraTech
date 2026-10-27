@@ -29,7 +29,7 @@ test("CPF rejeita dígitos repetidos, formato incorreto e verificadores inválid
   for (const value of ["11111111111", "00000000000", "00000000192", "123", "000.000.001-91"]) assert.equal(isValidCpf(value), false);
 });
 test("cadastro normaliza dados e recusa senha curta e CPF inválido", () => {
-  const input = { fullName: "Pessoa Fictícia", cpf: "000.000.001-91", email: " PESSOA@EXAMPLE.TEST ", department: "TI", phone: "(00) 00000-0000", password: "Senha-de-teste-2026!" };
+  const input = { fullName: "Pessoa Fictícia", cpf: "000.000.001-91", email: " PESSOA@EXAMPLE.TEST ", department: "TI", phone: "(00) 00000-0000", password: "Senha-de-teste-2026!", confirmPassword: "Senha-de-teste-2026!" };
   const result = registrationSchema.parse(input);
   assert.equal(result.email, "pessoa@example.test");
   assert.equal(result.cpf, "00000000191");
@@ -38,6 +38,7 @@ test("cadastro normaliza dados e recusa senha curta e CPF inválido", () => {
   assert.equal(registrationSchema.safeParse({ ...input, cpf: "11111111111" }).success, false);
   assert.equal(registrationSchema.safeParse({ ...input, cpf: "abc00000000191" }).success, false);
   assert.equal(registrationSchema.safeParse({ ...input, cpf: "000.00000191" }).success, false);
+  assert.equal(registrationSchema.safeParse({ ...input, confirmPassword: "diferente" }).success, false);
 });
 test("redirect de autenticação permite apenas caminhos públicos esperados", () => {
   for (const value of ["https://evil.test", "//evil.test", "/admin", "/\\evil.test", "/%2f%2fevil.test", null]) assert.equal(safeReturnTo(value), "/carrinho");

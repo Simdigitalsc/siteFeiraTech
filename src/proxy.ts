@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readSession } from "@/lib/auth";
+import { safeReturnTo } from "@/lib/validation";
 
 // Checagem antes do streaming; páginas e consultas continuam revalidando o perfil.
 export async function proxy(request: NextRequest) {
@@ -15,8 +16,8 @@ export async function proxy(request: NextRequest) {
   }
   const url = request.nextUrl.clone();
   url.pathname = admin ? "/admin/login" : "/entrar";
-  url.search = admin ? "" : "?next=%2Fcarrinho";
+  url.search = admin ? "" : `?next=${encodeURIComponent(safeReturnTo(path))}`;
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/admin/:path*", "/carrinho/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/carrinho/:path*", "/minha-conta/:path*"] };

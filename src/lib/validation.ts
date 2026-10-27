@@ -34,12 +34,14 @@ export const registrationSchema = z.object({
   department: z.string().trim().min(2, "Informe o setor.").max(100),
   phone: z.string().max(22).transform((v) => v.replace(/\D/g, "")).refine((v) => /^\d{10,15}$/.test(v), "Informe um telefone válido."),
   password: passwordSchema,
-});
+  confirmPassword: z.string().max(128),
+}).refine((value) => value.password === value.confirmPassword, { message: "A confirmação da senha não confere.", path: ["confirmPassword"] });
 
 export function safeReturnTo(value: unknown): string {
   if (typeof value !== "string") return "/carrinho";
   // Lista fechada impede redirects externos e acesso à área administrativa.
-  if (value === "/carrinho") return value;
-  if (/^\/equipamentos\/[a-zA-Z0-9_-]+$/.test(value)) return value;
+  if (["/carrinho", "/carrinho/conferir", "/minha-conta", "/#equipamentos"].includes(value)) return value;
+  if (/^\/(?:equipamentos|produtos)\/[a-zA-Z0-9_-]+$/.test(value)) return value;
+  if (/^\/minha-conta\/solicitacoes\/[a-zA-Z0-9_-]+$/.test(value)) return value;
   return "/carrinho";
 }

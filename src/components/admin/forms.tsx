@@ -24,9 +24,9 @@ function InputField({ label, name, value, change, required = false, type = "text
 }
 
 type ImageDraft = { key: string; url: string; alt: string; file?: File };
-export type ProductInitial = { id?: string; version?: string; name: string; category: string; brand: string; model: string; price: string; description: string; specifications: string; active: boolean; images: { id: string; url: string; alt: string }[] };
+export type ProductInitial = { id?: string; version?: string; name: string; category: string; brand: string; model: string; price: string; description: string; specifications: string; active: boolean; published: boolean; images: { id: string; url: string; alt: string }[] };
 export function ProductForm({ initial }: { initial?: ProductInitial }) {
-  const [values, setValues] = useState(initial ?? { name: "", category: "MONITOR", brand: "", model: "", price: "", description: "", specifications: "{}", active: true, images: [] });
+  const [values, setValues] = useState(initial ?? { name: "", category: "MONITOR", brand: "", model: "", price: "", description: "", specifications: "{}", active: true, published: false, images: [] });
   const [images, setImages] = useState<ImageDraft[]>((initial?.images ?? []).map((image) => ({ key: image.id, url: image.url, alt: image.alt })));
   const [localError, setLocalError] = useState("");
   const [specs, setSpecs] = useState(() => Object.entries(JSON.parse(initial?.specifications ?? "{}") as Record<string, unknown>).map(([name, value], index) => ({ id: `spec-${index}`, name, value: String(value) })));
@@ -65,6 +65,8 @@ export function ProductForm({ initial }: { initial?: ProductInitial }) {
         <button type="button" className="text-button danger-text" onClick={() => setSpecs(specs.filter((item) => item.id !== row.id))}>Remover</button>
       </div>)}<button type="button" className="text-button" disabled={specs.length >= 30} onClick={() => setSpecs([...specs, { id: crypto.randomUUID(), name: "", value: "" }])}>+ Adicionar característica</button></div>
       <ActiveField value={values.active} change={(active) => setValues({ ...values, active })} />
+      <label className="checkbox-field"><input type="checkbox" name="published" checked={values.published} onChange={(e) => setValues({ ...values, published: e.target.checked })} />Publicado no catálogo público</label>
+      <p className="field-help">O catálogo exibe apenas produtos ativos e publicados. Um rascunho permanece disponível somente para a administração.</p>
       <div className="image-manager"><h2>Fotografias do produto</h2><p className="field-help">Até 8 imagens JPG, PNG ou WebP, com no máximo 5 MB cada. A primeira imagem é a principal. As fotos só são enviadas ao salvar.</p>
         <label className="upload-zone">+ Adicionar fotografias<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => {
           const files = Array.from(e.target.files ?? []);

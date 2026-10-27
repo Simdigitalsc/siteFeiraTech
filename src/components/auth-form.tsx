@@ -17,6 +17,7 @@ export function AuthForm({ mode, returnTo = "/carrinho" }: { mode: "admin" | "lo
     </>}
     <label>E-mail<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="seu.email@empresa.com.br" /></label>
     <label>Senha<input name="password" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={mode === "register" ? 12 : 1} maxLength={128} /></label>
+    {mode === "register" && <label>Confirmação da senha<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={128} /></label>}
     {mode === "register" && <p className="field-help">Use pelo menos 12 caracteres.</p>}
     {state.error && <p className="notice notice-error" role="alert">{state.error}</p>}
     <button className="button" disabled={pending}>{pending ? "Aguarde…" : mode === "register" ? "Criar minha conta" : "Entrar"}</button>

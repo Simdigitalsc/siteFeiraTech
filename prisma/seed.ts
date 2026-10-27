@@ -55,7 +55,7 @@ async function main() {
     ];
     for (const [index, product] of products.entries()) {
       const { count, ...data } = product;
-      await tx.product.upsert({ where: { id: data.id }, update: {}, create: { ...data, description: "Equipamento usado da feira interna. Consulte a avaliação individual de cada unidade antes de solicitar.", images: { create: { url: "/images/equipment.svg", alt: `Ilustração de equipamento; fotos reais de ${data.name} serão cadastradas pela TI.`, position: 0 } } } });
+      await tx.product.upsert({ where: { id: data.id }, update: {}, create: { ...data, published: true, description: "Equipamento usado da feira interna. As condições específicas serão confirmadas pela TI antes da compra.", images: { create: { url: "/images/equipment.svg", alt: `Ilustração de equipamento; fotos reais de ${data.name} serão cadastradas pela TI.`, position: 0 } } } });
       for (let unit = 1; unit <= count; unit++) {
         const assetNumber = `DEMO-${index + 1}00${unit}`;
         const serialNumber = `FICTICIO-${index + 1}-${unit}`;

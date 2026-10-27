@@ -31,6 +31,12 @@ test("nova migration preserva dados existentes e as proteções anteriores", asy
   await db.exec(await readFile(new URL("202610270004_admin_cruds/migration.sql", root), "utf8"));
   assert.equal((await db.query<{ category: string }>('SELECT "category" FROM "Product" WHERE "id" = $1', ["legacy-phone"])).rows[0].category, "CELLPHONE");
   assert.deepEqual((await db.query('SELECT "url", "storageKey" FROM "ProductImage" WHERE "id" = $1', ["legacy-image"])).rows[0], { url: "/images/equipment.svg", storageKey: null });
+  await db.exec(`INSERT INTO "Collaborator" ("id", "fullName", "cpf", "email", "department", "phone", "passwordHash", "updatedAt") VALUES ('legacy-collaborator', 'Pessoa Exemplo', '00000000191', 'legacy@example.test', 'TI', '00000000000', 'fixture', NOW());
+    INSERT INTO "PurchaseRequest" ("id", "collaboratorId", "updatedAt") VALUES ('legacy-request', 'legacy-collaborator', NOW());`);
+  await db.exec(await readFile(new URL("202610270005_collaborator_requests/migration.sql", root), "utf8"));
+  assert.equal((await db.query<{ published: boolean }>('SELECT "published" FROM "Product" WHERE "id" = $1', ["legacy-phone"])).rows[0].published, true);
+  const legacyRequest = (await db.query<{ number: number; collaboratorId: string }>('SELECT "number", "collaboratorId" FROM "PurchaseRequest" WHERE "id" = $1', ["legacy-request"])).rows[0];
+  assert.ok(legacyRequest.number > 0); assert.equal(legacyRequest.collaboratorId, "legacy-collaborator");
 });
 
 test("migrations PostgreSQL e invariantes do domínio (PGlite apenas em memória nos testes)", async (t) => {

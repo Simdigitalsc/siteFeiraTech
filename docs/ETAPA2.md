@@ -1,5 +1,7 @@
 # Etapa 2 — CRUDs administrativos
 
+Registro histórico da Etapa 2 aprovada. O fluxo posterior de carrinho e solicitações está documentado em [ETAPA3.md](ETAPA3.md).
+
 Entrega de 27/10/2026, baseada na Etapa 1 aprovada e nas capturas em `docs/prototipoFigmaSiteFeira/`. Mantida a identidade visual e adaptada a gestão às regras funcionais oficiais.
 
 ## Funcionalidades

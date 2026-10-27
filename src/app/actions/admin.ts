@@ -24,7 +24,7 @@ export async function saveProductAction(_state: FormState, form: FormData): Prom
     if (!files.every((file): file is File => file instanceof File)) throw new AdminError("Arquivos de imagem inválidos.");
     result = await adminService.saveProduct({
       name: text(form, "name"), category: text(form, "category"), brand: text(form, "brand"), model: text(form, "model"),
-      price: text(form, "price"), description: text(form, "description"), specifications: text(form, "specifications"), active: active(form),
+      price: text(form, "price"), description: text(form, "description"), specifications: text(form, "specifications"), active: active(form), published: form.get("published") === "on",
     }, manifest, files, record(form));
   } catch (error) { return { error: adminErrorMessage(error) }; }
   refresh();

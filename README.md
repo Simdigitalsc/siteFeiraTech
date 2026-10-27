@@ -1,18 +1,19 @@
 # Feira Tech | Sim Digital
 
-Etapas 1 e 2 da feira interna de equipamentos usados. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 6.19.3 e PostgreSQL 17. O Prisma permanece fixado em uma versão estável.
+Etapas 1, 2 e 3 da feira interna de equipamentos usados. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 6.19.3 e PostgreSQL 17. O Prisma permanece fixado em uma versão estável.
 
 ## Escopo entregue
 
-- Catálogo público com pesquisa, categorias, disponibilidade derivada de unidades `AVAILABLE` e detalhes da avaliação individual.
+- Catálogo público de produtos ativos, publicados e válidos; busca por nome/marca/modelo, categorias, disponibilidade, ordenação por preço e galeria. Patrimônios e números de série não são consultados nem expostos no catálogo público.
 - Cadastro e login de colaboradores; login administrativo separado. Cookies, tokens e permissões independentes. Colaboradores inativos não entram e suas sessões deixam de autorizar acesso.
-- Carrinho como **layout base protegido**, ainda sem inclusão de itens, finalização ou envio da solicitação.
+- Carrinho autenticado persistido por colaborador, com contador, inclusão, alteração de quantidades, remoção, limpeza, preços atuais e conferência antes do envio. Cadastro com confirmação da senha e retorno seguro após login.
 - Dashboard com produtos cadastrados, unidades disponíveis, vendidas, produtos ativos esgotados e colaboradores ativos.
 - CRUDs administrativos de produtos, unidades físicas, colaboradores e pessoas autorizadas: cadastro, consulta, edição, ativação/desativação e exclusão segura. Busca, filtros e paginação de 15 registros; confirmações para exclusão, desativação e redefinição de senha.
 - Fotografias com upload múltiplo, miniaturas, descrição, escolha da principal, reordenação e remoção. Especificações do produto editadas por pares de característica/valor.
-- Redefinição de senha separada e encerramento das sessões anteriores. Histórico do colaborador consulta solicitações existentes e estrutura de compras/documentos; não cria solicitações nem vendas.
-- Schema, quatro migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado reservado para mais de um tipo de documento por venda. Vendas e configurações permanecem em consulta.
-- Solicitações modeladas separadamente das vendas, por produto e sem movimentar unidades físicas. O envio pelo carrinho ainda não está implementado.
+- Redefinição de senha separada e encerramento das sessões anteriores. Área `/minha-conta` com perfil, CPF mascarado e histórico de solicitações com valores capturados.
+- Schema, cinco migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado reservado para mais de um tipo de documento por venda. Vendas continuam somente em consulta.
+- Solicitações `PurchaseRequest` criadas pelo carrinho, com número amigável `FT-000123`, preço definido pelo servidor, validação de estoque e envio idempotente. Admin consulta e altera status sem reservar nem vender equipamentos.
+- Link oficial `wa.me` gerado somente após a gravação da solicitação, com mensagem pronta. Número da TI configurável em Admin → Configurações. Não há envio automático de mensagem por API.
 - Nenhuma emissão de PDF, WhatsApp API, gateway, ERP, reserva automática, e-mail ou notificação.
 
 As referências visuais fornecidas estão em `docs/prototipoFigmaSiteFeira/` (nome real da pasta). Foram inspecionadas as nove imagens: landing page, categorias, catálogo, carrinho vazio, login administrativo, dashboard, produto e configurações. A identidade usa azul, fundo claro, cards arredondados e menu administrativo azul-escuro. Não havia captura de detalhes ou layout mobile; essas telas foram adaptadas aos mesmos componentes. As fotos do protótipo não foram extraídas dos screenshots: a base usa ilustração SVG própria e deixa os campos de imagens prontos para fotografias reais. A fonte usa Segoe UI/Arial local, sem baixar fontes no build.
@@ -25,6 +26,8 @@ src/
     (public)/                 # landing, categorias, detalhes e carrinho
     actions/auth.ts           # Server Actions de autenticação
     actions/admin.ts          # ações autenticadas dos CRUDs
+    actions/purchase.ts       # carrinho e envio autenticado de solicitações
+    actions/request-admin.ts  # status administrativo e WhatsApp da TI
     admin/
       login/
       (protected)/            # dashboard e menu administrativo
@@ -37,6 +40,9 @@ src/
   lib/admin-service.ts        # regras transacionais de gravação e exclusão
   lib/admin-validation.ts     # schemas Zod e limites dos cadastros
   lib/image-storage.ts        # abstração de storage, implementação local e reprocessamento
+  lib/purchase-service.ts     # carrinho, conferência, solicitação e isolamento por colaborador
+  lib/admin-requests.ts       # listagem, detalhes e status das solicitações
+  lib/request-utils.ts        # número amigável, máscara, filtros e mensagem wa.me
   lib/                        # Prisma, autenticação e consultas
 prisma/
   schema.prisma               # schema completo e fonte da modelagem
@@ -45,6 +51,7 @@ prisma/
     202610270002_integrity/   # CHECKs, índice parcial e triggers PostgreSQL
     202610270003_requests_settings_identifiers/ # solicitações, identificadores opcionais e empresa
     202610270004_admin_cruds/  # categoria CELLPHONE e chaves de storage
+    202610270005_collaborator_requests/ # publicação, carrinho, numeração e idempotência
   seed.ts
 public/images/                # ilustração local de equipamentos
 tests/                        # segurança e regras SQL
@@ -53,15 +60,17 @@ storage/                      # conteúdo privado ignorado pelo Git
 docs/                         # referências e relatório de validação
 ```
 
-O [schema Prisma completo](prisma/schema.prisma) é a referência integral das entidades e relacionamentos. Os modelos são `Admin`, `Collaborator`, `AuthorizedPerson`, `Product`, `ProductImage`, `EquipmentUnit`, `PurchaseRequest`, `PurchaseRequestItem`, `Sale`, `SaleSnapshot`, `SaleDocument`, `Settings`, `Session` e `AuthThrottle`.
+O [schema Prisma completo](prisma/schema.prisma) é a referência integral das entidades e relacionamentos. Os modelos são `Admin`, `Collaborator`, `AuthorizedPerson`, `Product`, `ProductImage`, `EquipmentUnit`, `Cart`, `CartItem`, `PurchaseRequest`, `PurchaseRequestItem`, `Sale`, `SaleSnapshot`, `SaleDocument`, `Settings`, `Session` e `AuthThrottle`.
 
 ## Modelagem e regras importantes
 
-- `Product` descreve o modelo comercial; preço é `Decimal(12,2)`. Não existe campo manual de estoque. `EquipmentUnit` tem série e patrimônio opcionais, únicos quando preenchidos, e exige pelo menos um deles. A validação Zod normaliza texto vazio/espaços para `null`; uma constraint PostgreSQL também impede INSERT/UPDATE sem identificação ou com identificadores em branco. Cada unidade mantém conservação, acessórios, funcionamento, defeitos e status próprios. A interface exibe o patrimônio ou, na ausência dele, o número de série.
+- `Product` descreve o modelo comercial; preço é `Decimal(12,2)`. Não existe campo manual de estoque. `EquipmentUnit` tem série e patrimônio opcionais, únicos quando preenchidos, e exige pelo menos um deles. A validação Zod normaliza texto vazio/espaços para `null`; uma constraint PostgreSQL também impede INSERT/UPDATE sem identificação ou com identificadores em branco. Cada unidade mantém conservação, acessórios, funcionamento, defeitos e status próprios. Apenas o admin consulta os identificadores. O público recebe um aviso sobre equipamentos usados e particularidades por unidade, sem defeitos genéricos inventados.
 - Categorias internas: `MONITOR`, `DESKTOP`, `CELLPHONE`; rótulos: Monitor, Desktop e Celular. A quarta migration renomeia o enum `PHONE` existente, preservando produtos, e acrescenta `ProductImage.storageKey` opcional e único. Imagens legadas por URL continuam válidas. A primeira imagem em `position` é a principal.
 - O formulário comum de unidade só permite `AVAILABLE` e `INACTIVE`; a gravação no servidor também valida isso. Unidades `SOLD`/`RESERVED` ficam em consulta e não podem ser editadas ou excluídas pelos CRUDs. Não existe venda/reserva automática nesta etapa.
-- Consultas públicas consideram produtos ativos. A disponibilidade é a contagem de unidades `AVAILABLE` daquele produto; `SOLD`, `RESERVED` e `INACTIVE` não entram na contagem. Marcar uma unidade como vendida muda a próxima consulta automaticamente.
-- `PurchaseRequest` representa a solicitação inicial do colaborador, com status `PENDING` (default), `APPROVED`, `REJECTED` ou `CANCELLED`. `PurchaseRequestItem` referencia **Product**, com quantidade inteira positiva e `unitPriceSnapshot` não negativo em `Decimal(12,2)`. Uma solicitação tem no máximo uma linha por produto; a quantidade agrega as unidades desejadas. Há índices por colaborador/data, status/data e produto. O preço capturado não depende de alterações futuras no preço do produto. Criar solicitação ou alterar seu status não cria `Sale`, não reserva e não baixa estoque; a unidade física será escolhida pela TI ao confirmar uma venda. A criação de solicitações pela interface ainda é uma etapa futura.
+- Consultas públicas consideram produtos ativos e publicados, com nome/marca/modelo preenchidos e preço válido. Novos produtos começam como rascunho (`published=false`); para aparecerem, marque **Publicado no catálogo público** no formulário. A quinta migration preserva a publicação dos produtos anteriormente ativos e válidos. A disponibilidade é a contagem de unidades `AVAILABLE`; `SOLD`, `RESERVED` e `INACTIVE` não entram. Com 1–2 unidades, o card mostra Últimas unidades; com zero, Esgotado e inclusão desabilitada.
+- `Cart` pertence ao colaborador autenticado, não a um ID enviado pelo navegador. Seus itens guardam somente produto e quantidade. O carrinho persiste entre sessões da mesma pessoa; logout e login de outra pessoa não compartilham itens. Quantidades são limitadas ao estoque e a 999 por item, com até 50 produtos diferentes por carrinho.
+- `PurchaseRequest` representa a solicitação inicial, com `number` sequencial único exibido como `FT-000123` e status `PENDING`, `APPROVED`, `REJECTED` ou `CANCELLED`. `PurchaseRequestItem` referencia **Product**, com quantidade inteira positiva e `unitPriceSnapshot` não negativo em `Decimal(12,2)`. Há no máximo uma linha por produto; índices por colaborador/data, status/data e produto. O preço capturado não depende de alterações futuras no preço do produto. Criar solicitação ou alterar status não cria `Sale`, não reserva e não baixa estoque; a unidade física será escolhida pela TI na etapa de venda.
+- A conferência usa valores atuais do banco e um token vinculado ao carrinho, com validade de 15 minutos. Mudança de itens/quantidades, preço ou publicação exige nova conferência; estoque e status ativo são verificados novamente na transação de envio. Falha em qualquer item impede a solicitação inteira. `submissionKey` único impede solicitações duplicadas por repetição do envio. Somente após o commit o carrinho é esvaziado e o WhatsApp pode abrir. Há retentativas limitadas para conflitos de concorrência.
 - `Sale` vincula colaborador e unidade exata. Referências de representante e testemunhas são opcionais em rascunhos; uma venda concluída exige as três pessoas, snapshot e unidade `SOLD`. A mesma pessoa não pode ser as duas testemunhas. Um índice parcial impede duas vendas concluídas da mesma unidade.
 - `SaleSnapshot` é uma relação 1:1 com a venda e congela todos os campos pedidos, inclusive funcionamento, CPF do representante, valores, datas e condições de pagamento. Triggers bloqueiam UPDATE/DELETE do snapshot e alterações das referências/finanças da venda após congelamento. Atualizar cadastros não modifica o histórico congelado. O status da venda pode evoluir.
 - No snapshot, série/patrimônio também aceitam `null`, preservando a ausência do identificador na origem, mas pelo menos um deve estar preenchido. A nova migration não altera snapshots antigos nem remove os triggers existentes.
@@ -69,10 +78,16 @@ O [schema Prisma completo](prisma/schema.prisma) é a referência integral das e
 - `SaleDocument` suporta `PURCHASE_TERM` e `DELIVERY_RECEIPT`, vinculados à venda, com chave privada, nome, tipo MIME, tamanho e SHA-256. Documentos exigem snapshot. Não são gerados PDFs nem expostos links de download nesta etapa. O acesso futuro deverá passar por rota autenticada e validar propriedade/perfil.
 - Para pagamento integral, usar saldo/quantidade/valor de parcelas iguais a zero e primeira parcela nula. Para parcelamento, saldo positivo até o total, quantidade/valor positivos e data obrigatória. A política de arredondamento financeiro será definida no fluxo posterior.
 - Exclusão de cadastros vinculados a vendas é restringida; usar o campo `active` nos cadastros. Sessões usam FKs com exclusão em cascata.
-- Produto com qualquer unidade ou solicitação não pode ser excluído. Colaborador com venda/solicitação, pessoa autorizada vinculada a venda/termo e unidade com histórico de venda também não podem ser excluídos. A interface oferece desativação e explica os bloqueios. Exclusões usam transação, travas de registro e FKs; arquivos de fotos são removidos somente após o commit.
-- `Settings` separa `paymentInstructions` de `pickupInstructions` e inclui `companyName`, `companyDocument` opcional, `companyCity` e `companyState`. Os defaults do banco são Sim Digital, Florianópolis e SC. A interface lê o cadastro via `src/lib/settings.ts`; `src/lib/settings-defaults.ts` concentra o fallback quando o banco/cadastro estiver indisponível. Os testes mantêm esse fallback alinhado aos defaults SQL, sem valores da empresa espalhados pelos componentes. A consulta administrativa exibe os novos campos, ainda sem edição.
+- Produto com qualquer unidade, solicitação ou carrinho vinculado não pode ser excluído. Colaborador com venda/solicitação, pessoa autorizada vinculada a venda/termo e unidade com histórico de venda também não podem ser excluídos. A interface oferece desativação e explica os bloqueios. Exclusões usam transação, travas de registro e FKs; arquivos de fotos são removidos somente após o commit.
+- `Settings` separa `paymentInstructions` de `pickupInstructions` e inclui `companyName`, `companyDocument` opcional, `companyCity` e `companyState`. Defaults: Sim Digital, Florianópolis e SC. A interface usa o cadastro via `src/lib/settings.ts` com fallback centralizado. Apenas o WhatsApp da TI ganhou edição nesta etapa; os demais campos continuam em consulta. Uma feira com `active=false` não recebe novas solicitações.
 
 A terceira migration é incremental: mantém os índices únicos dos identificadores, permite `NULL`, cria as novas tabelas e acrescenta as configurações sem sobrescrever valores existentes. Em registros antigos de `Settings`, `paymentInstructions` começa vazio; `pickupInstructions` é preservado para revisão posterior. Unidades/snapshots antigos sem identificador válido devem ser revisados antes de aplicar a constraint; a migration recusa dados inválidos em vez de inventar identificação ou reescrever histórico imutável.
+
+## WhatsApp da TI
+
+Em `/admin/configuracoes`, informe o número da TI com código do país e DDD. O seed não inventa um contato e preserva configurações existentes. Sem número configurado, a solicitação é salva normalmente, com orientação para procurar a TI pelos canais internos.
+
+O botão Enviar solicitação primeiro grava a `PurchaseRequest`. Só depois tenta abrir `https://wa.me/...` com código, nome, setor, itens, preços capturados e total; CPF e identificadores de unidades não entram na mensagem. A confirmação mantém o link **Abrir WhatsApp da TI** caso o navegador bloqueie a janela. O usuário precisa confirmar o envio no próprio WhatsApp. Não há WhatsApp API, notificação automática nem garantia de entrega/leitura.
 
 ## Requisitos
 
@@ -186,12 +201,12 @@ npm.cmd run test:http
 
 Os testes SQL usam **PGlite em memória exclusivamente como dependência de desenvolvimento**, aplicando os arquivos reais de migration e verificando constraints/triggers. Os testes de CRUD também usam o Prisma Client real via socket PostgreSQL isolado e storage temporário. Isso não altera o datasource da aplicação e não substitui o PostgreSQL do ambiente local/produção. Os testes não geram PDFs nem criam vendas no banco real.
 
-`test:smoke` inicia o build de produção em `127.0.0.1:3100`, verifica páginas públicas e redirects administrativos/carrinho e encerra o servidor. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as quatro migrations com Prisma migrate deploy**, executa o seed duas vezes, abre 18 páginas autenticadas e verifica bloqueio de visitante, colaborador, sessão inválida e admin inativo. Esse teste usa opções de conexão específicas do socket de teste, sem alterar `.env`, e encerra os processos e o banco ao terminar. Não é uma alternativa de banco para rodar a aplicação.
+`test:smoke` inicia o build em `127.0.0.1:3100`, verifica páginas públicas e redirects administrativos/carrinho/conta e encerra o servidor. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as cinco migrations com Prisma migrate deploy**, executa o seed duas vezes e verifica ausência de drift entre schema e banco. Abre 20 páginas administrativas, catálogo público sem identificadores físicos, carrinho/conferência/conta e detalhes próprios. Verifica isolamento entre colaboradores e bloqueio por perfil/status. Usa opções específicas do socket de teste sem alterar `.env`, e encerra os processos e o banco ao terminar. Não é uma alternativa de banco para rodar a aplicação.
 
-Consulte [docs/ETAPA1.md](docs/ETAPA1.md) para o histórico da base e [docs/ETAPA2.md](docs/ETAPA2.md) para rotas, arquivos, resultados, limitações e roteiro manual dos CRUDs. A aplicação das migrations no PostgreSQL persistente e o build da imagem Linux continuam pendentes no ambiente atual.
+Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md) e o relatório atual [docs/ETAPA3.md](docs/ETAPA3.md) para rotas, arquivos, resultados e roteiro manual. A aplicação das migrations no PostgreSQL persistente e o build da imagem Linux continuam pendentes no ambiente atual.
 
-## Testar os CRUDs e encerrar a Etapa 2
+## Validar a Etapa 3
 
-Com PostgreSQL disponível e migrations/seed aplicados, abra `/admin/login`. Cadastre um produto, carregue duas fotos, defina a principal, adicione especificações e salve. Em **Gerenciar unidades**, cadastre uma unidade com apenas patrimônio e outra com apenas série. Alterne Disponível/Inativo e confira o estoque no catálogo público; com zero disponíveis, o produto permanece esgotado. Cadastre/edite um colaborador, confira CPF/e-mail duplicados, inative e teste o bloqueio de login, reative e redefina a senha. Cadastre/edite/desative uma pessoa autorizada, confira o histórico do colaborador e os bloqueios de exclusão. Use cadastros sem vínculos para testar exclusão confirmada.
+Com PostgreSQL disponível e migrations/seed aplicados, configure o WhatsApp da TI pelo admin e confira publicação/estoque dos produtos. Como visitante, explore o catálogo, filtros e detalhes; ao adicionar, entre ou cadastre-se e volte ao produto. Como colaborador, monte o carrinho, altere quantidades, confira CPF mascarado/itens/preços e envie. Verifique o número `FT-…`, histórico e mensagem pronta; o WhatsApp só abre depois da gravação. Como admin, use Solicitações para consultar e alterar status, confirmando que estoque e vendas não mudaram. Confira também os CRUDs da Etapa 2 e a publicação de novos produtos.
 
-Esta entrega termina na **Etapa 2** para revisão. Carrinho completo, solicitação funcional, WhatsApp, escolha de unidade para venda, registro de venda, baixa pela venda, PDFs, recibos, assinatura, pagamentos e ERP permanecem fora do escopo. Configurações também continuam somente para consulta nesta etapa.
+Esta entrega termina na **Etapa 3** para revisão. Escolha de unidade para venda, registro final de venda, mudança para SOLD, termos/recibos, assinatura, pagamentos, ERP, WhatsApp API e reservas automáticas permanecem fora do escopo. A Etapa 4 não foi iniciada.

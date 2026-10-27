@@ -33,7 +33,8 @@ export async function loginCollaborator(_state: AuthState, formData: FormData) {
 export async function registerCollaborator(_state: AuthState, formData: FormData): Promise<AuthState> {
   const result = registrationSchema.safeParse(Object.fromEntries(formData));
   if (!result.success) return { error: result.error.issues[0].message };
-  const { password, ...data } = result.data;
+  const { password, fullName, cpf, email, department, phone } = result.data;
+  const data = { fullName, cpf, email, department, phone };
   try {
     if (!await consumeAuthAttempt(data.email, "register")) return { error: "Muitas tentativas. Aguarde 15 minutos." };
     const user = await db.collaborator.create({ data: { ...data, passwordHash: await hashPassword(password) } });

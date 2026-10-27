@@ -81,9 +81,9 @@ export class AdminService {
     const id = recordIdSchema.parse(rawId);
     const images = await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Product" WHERE "id" = ${id} FOR UPDATE`;
-      const product = await tx.product.findUnique({ where: { id }, include: { images: true, _count: { select: { units: true, requestItems: true } } } });
+      const product = await tx.product.findUnique({ where: { id }, include: { images: true, _count: { select: { units: true, requestItems: true, cartItems: true } } } });
       if (!product) throw new AdminError("Produto não encontrado.");
-      if (product._count.units || product._count.requestItems) throw new AdminError("Não é possível excluir: o produto possui unidades físicas ou solicitações vinculadas. Desative o produto.");
+      if (product._count.units || product._count.requestItems || product._count.cartItems) throw new AdminError("Não é possível excluir: o produto possui unidades físicas, solicitações ou carrinhos vinculados. Desative o produto.");
       await tx.product.delete({ where: { id } });
       return product.images;
     });

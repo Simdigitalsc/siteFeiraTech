@@ -5,6 +5,7 @@ import { LayoutDashboard, Package, Users, UserRoundCheck, ReceiptText, Settings 
 const items = [
   ["/admin", "Dashboard", LayoutDashboard], ["/admin/produtos", "Produtos", Package],
   ["/admin/colaboradores", "Colaboradores", Users], ["/admin/pessoas-autorizadas", "Pessoas autorizadas", UserRoundCheck],
+  ["/admin/solicitacoes", "Solicitações", ReceiptText],
   ["/admin/vendas", "Vendas", ReceiptText], ["/admin/configuracoes", "Configurações", Settings],
 ] as const;
 export function AdminNav() {
