@@ -1,0 +1,33 @@
+import { z } from "zod";
+
+export function isValidCpf(value: string): boolean {
+  if (!/^\d{11}$/.test(value) || /^(\d)\1{10}$/.test(value)) return false;
+  return [9, 10].every((length) => {
+    const sum = [...value.slice(0, length)].reduce((total, digit, i) => total + Number(digit) * (length + 1 - i), 0);
+    const check = (sum * 10) % 11;
+    return (check === 10 ? 0 : check) === Number(value[length]);
+  });
+}
+
+export const emailSchema = z.string().trim().toLowerCase().email("Informe um e-mail válido.").max(254);
+export const passwordSchema = z.string().min(12, "Use pelo menos 12 caracteres na senha.").max(128);
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "Informe a senha.").max(128),
+});
+export const registrationSchema = z.object({
+  fullName: z.string().trim().min(5, "Informe o nome completo.").max(150),
+  cpf: z.string().max(18).transform((v) => v.replace(/\D/g, "")).refine(isValidCpf, "Informe um CPF válido."),
+  email: emailSchema,
+  department: z.string().trim().min(2, "Informe o setor.").max(100),
+  phone: z.string().max(22).transform((v) => v.replace(/\D/g, "")).refine((v) => /^\d{10,15}$/.test(v), "Informe um telefone válido."),
+  password: passwordSchema,
+});
+
+export function safeReturnTo(value: unknown): string {
+  if (typeof value !== "string") return "/carrinho";
+  // Lista fechada impede redirects externos e acesso à área administrativa.
+  if (value === "/carrinho") return value;
+  if (/^\/equipamentos\/[a-zA-Z0-9_-]+$/.test(value)) return value;
+  return "/carrinho";
+}
