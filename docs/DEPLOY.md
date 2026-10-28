@@ -4,6 +4,8 @@ Preparação de 28/10/2026. **Nenhum deploy foi executado nesta etapa.** Os coma
 
 Atualização: a implantação posterior por acesso privado está registrada em [IMPLANTACAO.md](IMPLANTACAO.md). A frase acima descreve a etapa original de preparação.
 
+Atualização posterior: a publicação temporária por **HTTP/IP na porta 3001** está em [DEPLOY_IP.md](DEPLOY_IP.md). Usar `compose.production.yml` + `compose.ip.yml` nessa fase; não incluir o override de túnel. O banco e os volumes existentes são preservados.
+
 ## Servidor e domínio
 
 - Linux com Docker Engine e plugin Docker Compose v2, Git e OpenSSL.

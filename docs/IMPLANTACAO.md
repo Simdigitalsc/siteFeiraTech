@@ -1,5 +1,7 @@
 # Implantação privada da Feira Tech
 
+Registro histórico. O modo de acesso foi posteriormente alterado para HTTP/IP na porta 3001, conforme [DEPLOY_IP.md](DEPLOY_IP.md). Os serviços e volumes continuam no mesmo projeto de produção.
+
 Implantação de 28/10/2026, autorizada após a preparação de produção. Aplicação do commit `8a9ac48871feeb70df8ac171c9eb5055bf468cfa`, acrescida da configuração operacional `compose.tunnel.yml`.
 
 ## Ambiente e isolamento

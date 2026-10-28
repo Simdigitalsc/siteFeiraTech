@@ -1,0 +1,57 @@
+# Homologação descartável e isolada. Nunca usar volumes ou .env de produção aqui.
+name: feira-tech-deploycheck
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: deploycheck
+      POSTGRES_DB: feiratech_deploycheck
+      POSTGRES_PASSWORD: ${DEPLOYCHECK_PASSWORD:?Defina segredo exclusivo da homologacao}
+    volumes: [check_db:/var/lib/postgresql/data]
+    networks: [check]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U deploycheck -d feiratech_deploycheck]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  migrate:
+    image: feira-tech-prod-migrate
+    environment:
+      DATABASE_URL: postgresql://deploycheck:${DEPLOYCHECK_PASSWORD}@db:5432/feiratech_deploycheck
+    networks: [check]
+    depends_on:
+      db: {condition: service_healthy}
+  app:
+    image: feira-tech-prod-app
+    environment:
+      DATABASE_URL: postgresql://deploycheck:${DEPLOYCHECK_PASSWORD}@db:5432/feiratech_deploycheck
+      APP_URL: http://45.235.54.130:3001
+      SESSION_COOKIE_SECURE: "false"
+      DOCUMENT_STORAGE_PATH: /app/storage/documents
+      IMAGE_STORAGE_PATH: /app/storage/product-images
+    volumes: [check_documents:/app/storage/documents, check_images:/app/storage/product-images]
+    networks: [check]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  check:
+    image: feira-tech-prod-migrate
+    user: "1001:1001"
+    environment:
+      DATABASE_URL: postgresql://deploycheck:${DEPLOYCHECK_PASSWORD}@db:5432/feiratech_deploycheck
+      DEPLOYCHECK_PASSWORD: ${DEPLOYCHECK_PASSWORD}
+      DOCUMENT_STORAGE_PATH: /app/storage/documents
+      IMAGE_STORAGE_PATH: /app/storage/product-images
+    volumes:
+      - ./scripts/deploy-check.ts:/app/scripts/deploy-check.ts:ro
+      - check_documents:/app/storage/documents
+      - check_images:/app/storage/product-images
+    networks: [check]
+    command: [node, node_modules/tsx/dist/cli.mjs, scripts/deploy-check.ts]
+    depends_on:
+      app: {condition: service_healthy}
+networks:
+  check: {internal: true}
+volumes:
+  check_db:
+  check_documents:
+  check_images:

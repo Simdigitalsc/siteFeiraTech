@@ -1,0 +1,11 @@
+# Acesso temporário por HTTP/IP. Combinar somente com compose.production.yml.
+# Não combinar com compose.tunnel.yml. PostgreSQL continua sem porta publicada.
+services:
+  app:
+    environment:
+      APP_URL: ${APP_URL:?Defina APP_URL com http://IP_PUBLICO:3001}
+      SESSION_COOKIE_SECURE: "false"
+    ports:
+      - "3001:3000"
+  proxy:
+    profiles: [https]
