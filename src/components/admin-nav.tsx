@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Package, Users, UserRoundCheck, ReceiptText, Settings } from "lucide-react";
 const items = [
   ["/admin", "Dashboard", LayoutDashboard], ["/admin/produtos", "Produtos", Package],
+  ["/admin/dashboard-vendas", "Dashboard de Vendas", LayoutDashboard], ["/admin/relatorios", "Relatórios", ReceiptText],
   ["/admin/colaboradores", "Colaboradores", Users], ["/admin/pessoas-autorizadas", "Pessoas autorizadas", UserRoundCheck],
   ["/admin/solicitacoes", "Solicitações", ReceiptText],
   ["/admin/vendas", "Vendas", ReceiptText], ["/admin/configuracoes", "Configurações", Settings],

@@ -52,6 +52,17 @@ enum SessionRole {
   COLLABORATOR
 }
 
+enum PaymentInstallmentStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum ReceiptAction {
+  PAID
+  REVERSED
+}
+
 model Admin {
   id           String    @id @default(cuid())
   name         String
@@ -60,6 +71,7 @@ model Admin {
   active       Boolean   @default(true)
   sessions     Session[]
   conversions  SaleConversion[]
+  receiptEvents PaymentReceiptEvent[]
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
@@ -109,6 +121,7 @@ model Product {
   units          EquipmentUnit[]
   requestItems   PurchaseRequestItem[]
   cartItems      CartItem[]
+  financialPlans SaleFinancialPlan[]
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
 
@@ -250,6 +263,8 @@ model Sale {
   legacyWitness2       AuthorizedPerson? @relation("LegacyWitness2", fields: [legacyWitness2Id], references: [id], onDelete: Restrict)
   snapshot             SaleSnapshot?
   documents            SaleDocument[]
+  financialPlan        SaleFinancialPlan?
+  installments         PaymentInstallment[]
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
@@ -257,6 +272,51 @@ model Sale {
   @@index([equipmentUnitId, status])
   @@unique([requestItemId, requestUnitIndex])
   @@index([conversionId])
+}
+
+// Metadados financeiros separados: não reescrevem SaleSnapshot nem o termo.
+model SaleFinancialPlan {
+  saleId        String   @id
+  sale          Sale     @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  category      Category
+  plannedAmount Decimal  @db.Decimal(12, 2)
+  createdAt     DateTime @default(now())
+
+  @@index([category, productId])
+}
+
+model PaymentInstallment {
+  id                String @id @default(uuid())
+  saleId            String
+  sale              Sale @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  installmentNumber Int
+  dueDate           DateTime @db.Date
+  amount            Decimal @db.Decimal(12, 2)
+  status            PaymentInstallmentStatus @default(PENDING)
+  paidAt            DateTime? @db.Timestamptz(3)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  events            PaymentReceiptEvent[]
+
+  @@unique([saleId, installmentNumber])
+  @@index([status, dueDate])
+  @@index([status, paidAt])
+}
+
+model PaymentReceiptEvent {
+  id            String @id @default(uuid())
+  installmentId String
+  installment   PaymentInstallment @relation(fields: [installmentId], references: [id], onDelete: Restrict)
+  adminId       String
+  admin         Admin @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  action        ReceiptAction
+  paidAt        DateTime @db.Timestamptz(3)
+  reason        String? @db.Text
+  createdAt     DateTime @default(now())
+
+  @@index([installmentId, createdAt])
 }
 
 // Registro append-only: migration bloqueia UPDATE/DELETE no PostgreSQL.

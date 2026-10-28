@@ -40,4 +40,17 @@ test("migration preserva testemunhas e documentos antigos sem reescrever snapsho
   await assert.rejects(db.exec('UPDATE "SaleSnapshot" SET "witnessName" = \'Outro\''), /immutable/);
   await assert.rejects(db.exec('DELETE FROM "SaleSnapshot"'), /immutable/);
   await assert.rejects(db.exec('UPDATE "Sale" SET "witnessId" = \'p1\''), /cannot change/);
+  await db.exec(`BEGIN; UPDATE "Sale" SET "status" = 'COMPLETED' WHERE "id" = 'sale'; UPDATE "EquipmentUnit" SET "status" = 'SOLD' WHERE "id" = 'u'; COMMIT;`);
+  const snapshotsBeforeFinance=(await db.query('SELECT * FROM "SaleSnapshot"')).rows;
+  const salesBeforeFinance=(await db.query('SELECT * FROM "Sale"')).rows;
+  const unitsBeforeFinance=(await db.query('SELECT * FROM "EquipmentUnit"')).rows;
+  await db.exec(await readFile(new URL("202610280008_financial_reports/migration.sql",root),"utf8"));
+  assert.deepEqual((await db.query('SELECT * FROM "SaleSnapshot"')).rows,snapshotsBeforeFinance);
+  assert.deepEqual((await db.query('SELECT * FROM "Sale"')).rows,salesBeforeFinance);
+  assert.deepEqual((await db.query('SELECT * FROM "EquipmentUnit"')).rows,unitsBeforeFinance);
+  assert.deepEqual((await db.query('SELECT * FROM "SaleDocument"')).rows,documents);
+  const payments=(await db.query<{amount:string;status:string;paidAt:unknown}>('SELECT "amount"::text, "status", "paidAt" FROM "PaymentInstallment" ORDER BY "installmentNumber"')).rows;
+  assert.deepEqual(payments.map(p=>p.amount),["60.25","60.25"]);assert.ok(payments.every(p=>p.status==="PENDING"&&p.paidAt===null));
+  await db.exec(`SELECT initialize_sale_finance('sale')`);
+  assert.equal((await db.query<{count:number}>('SELECT count(*)::int AS count FROM "PaymentInstallment"')).rows[0].count,2);
 });

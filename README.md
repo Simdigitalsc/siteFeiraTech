@@ -1,6 +1,6 @@
 # Feira Tech | Sim Digital
 
-Etapas 1 a 4 da feira interna de equipamentos usados. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 6.19.3 e PostgreSQL 17. O Prisma permanece fixado em uma versão estável.
+Etapas 1 a 5 da feira interna de equipamentos usados. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 6.19.3 e PostgreSQL 17. O Prisma permanece fixado em uma versão estável.
 
 ## Escopo entregue
 
@@ -11,11 +11,12 @@ Etapas 1 a 4 da feira interna de equipamentos usados. Next.js 16 (App Router), R
 - CRUDs administrativos de produtos, unidades físicas, colaboradores e pessoas autorizadas: cadastro, consulta, edição, ativação/desativação e exclusão segura. Busca, filtros e paginação de 15 registros; confirmações para exclusão, desativação e redefinição de senha.
 - Fotografias com upload múltiplo, miniaturas, descrição, escolha da principal, reordenação e remoção. Especificações do produto editadas por pares de característica/valor.
 - Redefinição de senha separada e encerramento das sessões anteriores. Área `/minha-conta` com perfil, CPF mascarado e histórico de solicitações com valores capturados.
-- Schema, sete migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado para mais de um tipo de documento por venda.
+- Schema, oito migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado para mais de um tipo de documento por venda.
 - Solicitações `PurchaseRequest` criadas pelo carrinho, com número amigável `FT-000123`, preço definido pelo servidor, validação de estoque e envio idempotente. Admin consulta e altera status sem reservar nem vender equipamentos.
 - Link oficial `wa.me` gerado somente após a gravação da solicitação, com mensagem pronta. Número da TI configurável em Admin → Configurações. Não há envio automático de mensagem por API.
 - Conversão administrativa de itens aprovados: seleção de unidades AVAILABLE, pagamentos por unidade, representante e uma testemunha ativos e distintos, conferência, confirmação transacional e código FTV. Cada unidade gera uma Sale, um snapshot imutável e um termo PDF privado.
 - Vendas com filtros e detalhes congelados, histórico administrativo e Minhas compras com visualização/download autorizado. Solicitações totalmente convertidas possuem completedAt, separado da aprovação.
+- Dashboard de Vendas e Relatórios exclusivos do admin, com seis indicadores, sete gráficos, filtros comuns, situação financeira derivada e exportação PDF/CSV. Recebimentos financeiros por parcela, confirmação de baixa, reversão com motivo e auditoria imutável. Venda concluída não significa pagamento recebido.
 - Recibo de entrega, assinatura digital, WhatsApp API, gateway, ERP, reserva automática, e-mail e notificação permanecem fora do escopo.
 
 As referências visuais fornecidas estão em `docs/prototipoFigmaSiteFeira/` (nome real da pasta). Foram inspecionadas as nove imagens: landing page, categorias, catálogo, carrinho vazio, login administrativo, dashboard, produto e configurações. A identidade usa azul, fundo claro, cards arredondados e menu administrativo azul-escuro. Não havia captura de detalhes ou layout mobile; essas telas foram adaptadas aos mesmos componentes. As fotos do protótipo não foram extraídas dos screenshots: a base usa ilustração SVG própria e deixa os campos de imagens prontos para fotografias reais. A fonte usa Segoe UI/Arial local, sem baixar fontes no build.
@@ -31,11 +32,14 @@ src/
     actions/purchase.ts       # carrinho e envio autenticado de solicitações
     actions/request-admin.ts  # status administrativo e WhatsApp da TI
     actions/sales.ts          # conferência e confirmação administrativa de vendas
+    actions/receipts.ts       # baixas/reversões administrativas de recebimento
     documentos/[id]/          # entrega privada de PDF com autorização
     admin/
       login/
       (protected)/            # dashboard e menu administrativo
         colaboradores/[id]/   # histórico do colaborador
+        dashboard-vendas/     # indicadores, gráficos e filtros financeiros
+        relatorios/           # resumo, detalhamento e exportações privadas
     entrar/                   # login do colaborador
     cadastro/
     globals.css
@@ -205,9 +209,9 @@ npm.cmd run test:http
 
 Os testes SQL usam **PGlite em memória exclusivamente como dependência de desenvolvimento**, aplicando os arquivos reais de migration e verificando constraints/triggers. Os testes de CRUD e vendas usam o Prisma Client real via socket PostgreSQL isolado e storage temporário; geram PDFs reais com dados fictícios. Isso não altera o datasource da aplicação, não grava no banco real e não substitui o PostgreSQL do ambiente local/produção. Os testes de chamadas concorrentes no banco isolado não substituem o teste de contenção com conexões simultâneas no PostgreSQL 17.
 
-`test:smoke` inicia o build em `127.0.0.1:3100`, verifica páginas públicas, redirects e recusa de documento sem sessão. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as sete migrations com Prisma migrate deploy**, executa o seed duas vezes e verifica ausência de drift entre schema e banco. Abre 20 páginas administrativas anteriores, catálogo, carrinho/conta e isolamento de solicitações. Também verifica conversão/conferência, vendas, históricos e PDFs via HTTP, incluindo SHA-256, download autenticado e bloqueio de outro colaborador/anônimo. Encerra processos, storage temporário e banco; não altera `.env`.
+`test:smoke` inicia o build em `127.0.0.1:3100`, verifica páginas públicas, redirects e recusa de documento sem sessão. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as oito migrations com Prisma migrate deploy**, executa o seed duas vezes e verifica ausência de drift entre schema e banco. Abre 24 páginas administrativas, catálogo, carrinho/conta e isolamento de solicitações. Também verifica conversão, vendas, históricos, dashboard/relatórios financeiros, recebimentos e exportações privadas PDF/CSV. Encerra processos, storage temporário e banco; não altera `.env`.
 
-Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md), [docs/ETAPA3.md](docs/ETAPA3.md) e o relatório atual [docs/ETAPA4.md](docs/ETAPA4.md). A aplicação das migrations no PostgreSQL persistente e o build da imagem Linux continuam pendentes no ambiente atual.
+Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md), [docs/ETAPA3.md](docs/ETAPA3.md), [docs/ETAPA4.md](docs/ETAPA4.md) e [docs/ETAPA5.md](docs/ETAPA5.md). As oito migrations foram aplicadas e validadas no PostgreSQL 17.11 local. A validação da imagem Linux não faz parte desta etapa.
 
 ## Validar a Etapa 3
 
@@ -215,14 +219,31 @@ Com PostgreSQL disponível e migrations/seed aplicados, configure o WhatsApp da 
 
 ## Validar a Etapa 4
 
-Com PostgreSQL disponível, rode `npm.cmd run db:migrate`, `npm.cmd run db:seed` (somente desenvolvimento) e `npm.cmd run dev`. Entre como admin, revise Configurações e as três pessoas autorizadas, aprove a solicitação demonstrativa e abra **Converter em venda**. Selecione uma unidade e três responsáveis distintos, informe pagamento e confira. Somente **Confirmar venda e gerar termo** cria a venda, baixa a unidade e grava o PDF. Abra Vendas, detalhes e o histórico do colaborador; entre como colaborador para visualizar Minhas compras. O roteiro completo e casos de recusa estão em [docs/ETAPA4.md](docs/ETAPA4.md).
+Com PostgreSQL disponível, rode `npm.cmd run db:migrate`, `npm.cmd run db:seed` (somente desenvolvimento) e `npm.cmd run dev`. Entre como admin, revise Configurações e duas pessoas autorizadas ativas, aprove a solicitação demonstrativa e abra **Converter em venda**. Selecione uma unidade, representante e testemunha distintos, informe pagamento e confira. Somente **Confirmar venda e gerar termo** cria a venda, baixa a unidade e grava o PDF. Abra Vendas, detalhes e o histórico do colaborador; entre como colaborador para visualizar Minhas compras. O roteiro original e sua atualização estão em [docs/ETAPA4.md](docs/ETAPA4.md) e [docs/AJUSTES_VENDA.md](docs/AJUSTES_VENDA.md).
 
 O termo usa PDFKit, fontes Noto Sans locais e o texto/timbrado extraídos de `docs/termo de compra de equipamento.docx`. As cláusulas são preservadas. A data, empresa, pessoas, equipamento e pagamentos são preenchidos pelo snapshot. Arquivos ficam em `DOCUMENT_STORAGE_PATH` (padrão `./storage/documents`), nunca em public; somente `/documentos/[id]` autoriza e verifica SHA-256 antes da entrega. Faça backup coordenado de banco e arquivos e preserve os assets da versão emitida. No Docker, o volume `sale_documents` já está configurado. Não é necessário Word/LibreOffice no servidor.
 
-Para inspecionar um exemplo fictício: `node node_modules/tsx/dist/cli.mjs scripts/pdf-qa.ts` gera PDF e PNGs em `tmp/pdfs/`, ignorados pelo Git. A conferência expira após 15 minutos e precisa ser refeita se os dados mudarem. Parcelas precisam somar exatamente o saldo em centavos; não há distribuição automática de diferenças. Consulte o relatório sobre rollback e conciliação de arquivos após interrupção abrupta.
+Para inspecionar um exemplo fictício: `node node_modules/tsx/dist/cli.mjs scripts/pdf-qa.ts` gera PDF e PNGs em `tmp/pdfs/`, ignorados pelo Git. A conferência expira após 15 minutos e precisa ser refeita se os dados mudarem. O cálculo usa centavos inteiros e registra a diferença residual na última parcela. Consulte o relatório sobre rollback e conciliação de arquivos após interrupção abrupta.
 
-Esta entrega termina na **Etapa 4**. O PDF de recibo de entrega não foi implementado; `DELIVERY_RECEIPT` e múltiplos documentos por venda foram preservados.
+Esta entrega termina na **Etapa 5**. O PDF de recibo de entrega não foi implementado; `DELIVERY_RECEIPT` e múltiplos documentos por venda foram preservados.
 
-Homologação técnica de 28/10/2026: consulte [docs/HOMOLOGACAO.md](docs/HOMOLOGACAO.md) para resultados dos testes, auditoria, inspeção do PDF e limites do ambiente. PostgreSQL persistente, concorrência nativa, Docker Compose e persistência após restart ainda não foram validados; a revisão interativa do navegador foi bloqueada pela ferramenta.
+Homologação técnica de 28/10/2026: consulte [docs/HOMOLOGACAO.md](docs/HOMOLOGACAO.md) para os resultados e limites observados naquela sessão. As validações específicas em PostgreSQL das entregas posteriores estão nos respectivos relatórios; a Etapa 5 não substitui ou repete toda a homologação de infraestrutura.
 
-Corre??es do fluxo de venda: [docs/AJUSTES_VENDA.md](docs/AJUSTES_VENDA.md) documenta a testemunha ?nica, o c?lculo residual e a migration 202610280007 aplicada e validada no PostgreSQL 17.11 de localhost:5432. Para repetir as verifica??es nativas, execute `node node_modules/tsx/dist/cli.mjs scripts/validate-sale-rules.ts`; os fixtures s?o revertidos.
+Correções do fluxo de venda: [docs/AJUSTES_VENDA.md](docs/AJUSTES_VENDA.md) documenta a testemunha única, o cálculo residual e a migration 202610280007 aplicada e validada no PostgreSQL 17.11 de localhost:5432. Para repetir as verificações nativas, execute `node node_modules/tsx/dist/cli.mjs scripts/validate-sale-rules.ts`; os fixtures são revertidos.
+
+## Validar a Etapa 5
+
+No admin, abra **Dashboard de Vendas** ou **Relatórios**. Os filtros por data da venda, categoria, produto, pagamento e situação afetam todos os indicadores e exportações. **Toda a feira** limpa os filtros. O ticket médio é calculado por venda/unidade, não por comprador.
+
+Abra uma venda → **Recebimentos**. As parcelas nascem PENDING, inclusive à vista; marque a única parcela como recebida após confirmar a quitação. Se houver entrada, ela aparece como parcela 0. A baixa exige confirmação e grava paidAt; a reversão exige motivo e mantém auditoria. Nunca conclua que o saldo foi recebido apenas porque houve venda ou geração do termo.
+
+`PaymentInstallment`, `SaleFinancialPlan` e `PaymentReceiptEvent` compõem a camada financeira. A migration faz backfill sem alterar venda, snapshot, termo ou unidade. Para dados antigos sem registro confiável de pagamento, nenhuma parcela é presumida recebida. O plano guarda a categoria capturada no backfill/emissão para que mudanças futuras do catálogo não mudem os agrupamentos.
+
+PDF e CSV são gerados sob autorização administrativa em `/admin/relatorios/exportar`, com cache privado no-store. Não são gravados em public. O CSV é UTF-8 com BOM, separador ponto e vírgula e proteção contra fórmulas. XLSX não foi adicionado.
+
+```powershell
+node node_modules/tsx/dist/cli.mjs scripts/validate-finance-db.ts
+node node_modules/tsx/dist/cli.mjs scripts/report-qa.ts
+```
+
+O primeiro comando verifica recebimento/reversão/auditoria no banco local e reverte a transação; o segundo gera um relatório fictício paginado e suas imagens de QA em tmp/pdfs/relatorio-qa. Consulte [docs/ETAPA5.md](docs/ETAPA5.md) para regras, testes, backfill e roteiro manual completo.

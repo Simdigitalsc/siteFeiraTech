@@ -11,6 +11,7 @@ import { requestCode } from "../src/lib/request-utils";
 import { SaleService } from "../src/lib/sale-service";
 import { PurchaseTermRenderer } from "../src/lib/term-pdf";
 import { LocalDocumentStorage } from "../src/lib/document-storage";
+import { FinanceService } from "../src/lib/finance";
 import { mkdtemp, readdir, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -90,6 +91,7 @@ test("migrations/seed reais por Prisma e páginas HTTP com perfis separados", { 
     [`/admin/pessoas-autorizadas/${person.id}`, person.name], [`/admin/pessoas-autorizadas/${person.id}/editar`, "Editar pessoa autorizada"],
     ["/admin/solicitacoes", "Solicitações"], [`/admin/solicitacoes/${seededRequest.id}`, "Itens solicitados"],
     ["/admin/vendas", "Vendas"], ["/admin/configuracoes", "Configurações da feira"],
+    ["/admin/dashboard-vendas", "Dashboard de Vendas"], ["/admin/relatorios", "Resumo"],
   ];
   for (const [url, expected] of pages) {
     const response = await fetch(`${base}${url}`, { headers: { Cookie: cookie }, redirect: "manual" });
@@ -147,6 +149,19 @@ test("migrations/seed reais por Prisma e páginas HTTP com perfis separados", { 
   }
   const sales = await saleService.confirm(conversion.id);
   const document = await db.saleDocument.findFirstOrThrow({ where: { saleId: sales[0].id } });
+  const finance=new FinanceService(db,async()=>({ownerId:admin.id}));
+  const initialFinancial=await finance.report({});assert.equal(initialFinancial.totals.received,"0.00");
+  const [payment]=await finance.receipts(sales[0].id);
+  assert.equal(payment.status,"PENDING");
+  await finance.changeReceipt({id:payment.id,action:"PAY",version:payment.updatedAt.toISOString(),confirmed:true,reason:""});
+  for(const url of ["/admin/dashboard-vendas?financial=PAID","/admin/relatorios?financial=PAID"]){const response=await fetch(`${base}${url}`,{headers:{Cookie:cookie}});const html=await response.text();assert.equal(response.status,200);assert.ok(!html.includes("Não foi possível consultar"));assert.ok(html.includes("Valor recebido")||html.includes("Valor total vendido"));}
+  for(const format of ["pdf","csv"]){
+    const url=`/admin/relatorios/exportar?format=${format}&financial=PAID`;
+    const response=await fetch(`${base}${url}`,{headers:{Cookie:cookie}});assert.equal(response.status,200);assert.match(response.headers.get("cache-control")??"",/no-store/);
+    const bytes=Buffer.from(await response.arrayBuffer());if(format==="pdf")assert.equal(bytes.subarray(0,5).toString(),"%PDF-");else assert.ok(bytes.toString("utf8").includes("Valor recebido"));
+    for(const headers of [new Headers(),new Headers(collaboratorCookie),new Headers({Cookie:`ft_collaborator=${secondToken}`})])assert.equal((await fetch(`${base}${url}`,{headers,redirect:"manual"})).status,307);
+  }
+  for(const url of ["/admin/dashboard-vendas","/admin/relatorios"])assert.equal((await fetch(`${base}${url}`,{headers:collaboratorCookie,redirect:"manual"})).status,307);
   for (const url of ["/admin/vendas", `/admin/vendas/${sales[0].id}`, `/admin/colaboradores/${collaborator.id}`, "/minha-conta"]) {
     const response = await fetch(`${base}${url}`, { headers: url === "/minha-conta" ? collaboratorCookie : { Cookie: cookie } }); const html = await response.text();
     assert.equal(response.status, 200, url); assert.ok(html.includes("Visualizar termo"), url); assert.ok(!html.includes("Não foi possível carregar esta página"), url);
