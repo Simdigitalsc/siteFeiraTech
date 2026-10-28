@@ -75,7 +75,7 @@ export function ProductForm({ initial }: { initial?: ProductInitial }) {
           e.target.value = "";
         }} /></label>
         <div className="image-grid">{images.map((image, index) => <div className="image-tile" key={image.key}>
-          <Image src={image.url} alt={image.alt} width={180} height={120} unoptimized /><span className="badge badge-green">{index === 0 ? "Principal" : `Imagem ${index + 1}`}</span>
+          <div className="image-preview"><Image src={image.url} alt={image.alt} fill sizes="(max-width: 600px) 100vw, 260px" unoptimized /></div><span className="badge badge-selected">{index === 0 ? "Principal" : `Imagem ${index + 1}`}</span>
           <label>Descrição da foto<input value={image.alt} maxLength={200} onChange={(e) => setImages(images.map((item) => item.key === image.key ? { ...item, alt: e.target.value } : item))} required /></label>
           <div className="image-actions"><button type="button" className="text-button" disabled={index === 0} onClick={() => move(index, 0)}>Principal</button><button type="button" className="text-button" aria-label={`Mover imagem ${index + 1} para antes`} disabled={index === 0} onClick={() => move(index, index - 1)}>←</button><button type="button" className="text-button" aria-label={`Mover imagem ${index + 1} para depois`} disabled={index === images.length - 1} onClick={() => move(index, index + 1)}>→</button><button type="button" className="text-button danger-text" onClick={() => { if (image.file) { URL.revokeObjectURL(image.url); objectUrls.current.delete(image.url); } setImages(images.filter((item) => item.key !== image.key)); }}>Remover</button></div>
         </div>)}</div>

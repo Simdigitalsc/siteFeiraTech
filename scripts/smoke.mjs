@@ -22,6 +22,7 @@ try {
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     const html = await response.text();
     assert.ok(html.includes('lang="pt-BR"'), path);
+    assert.ok(html.includes('data-scroll-behavior="smooth"'), "O html declara o smooth scroll para o Next.js");
     if (path === "/") assert.ok(html.includes("nova oportunidade."));
     console.info(`OK público ${path} → 200`);
   }

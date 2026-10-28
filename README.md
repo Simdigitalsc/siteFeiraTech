@@ -19,7 +19,7 @@ Etapas 1 a 5 da feira interna de equipamentos usados. Next.js 16 (App Router), R
 - Dashboard de Vendas e Relatórios exclusivos do admin, com seis indicadores, sete gráficos, filtros comuns, situação financeira derivada e exportação PDF/CSV. Recebimentos financeiros por parcela, confirmação de baixa, reversão com motivo e auditoria imutável. Venda concluída não significa pagamento recebido.
 - Recibo de entrega, assinatura digital, WhatsApp API, gateway, ERP, reserva automática, e-mail e notificação permanecem fora do escopo.
 
-As referências visuais fornecidas estão em `docs/prototipoFigmaSiteFeira/` (nome real da pasta). Foram inspecionadas as nove imagens: landing page, categorias, catálogo, carrinho vazio, login administrativo, dashboard, produto e configurações. A identidade usa azul, fundo claro, cards arredondados e menu administrativo azul-escuro. Não havia captura de detalhes ou layout mobile; essas telas foram adaptadas aos mesmos componentes. As fotos do protótipo não foram extraídas dos screenshots: a base usa ilustração SVG própria e deixa os campos de imagens prontos para fotografias reais. A fonte usa Segoe UI/Arial local, sem baixar fontes no build.
+As referências visuais fornecidas estão em `docs/prototipoFigmaSiteFeira/` (nome real da pasta). Foram inspecionadas as nove imagens: landing page, categorias, catálogo, carrinho vazio, login administrativo, dashboard, produto e configurações. A identidade atual usa preto/grafite, branco, laranja e cinzas neutros, alinhada à assinatura Sim Digital; a estrutura de cards e os layouts da Feira Tech foram preservados. Não havia captura de detalhes ou layout mobile; essas telas foram adaptadas aos mesmos componentes. As fotos do protótipo não foram extraídas dos screenshots: a base usa ilustração SVG própria e deixa os campos de imagens prontos para fotografias reais. A fonte usa Segoe UI/Arial local, sem baixar fontes no build.
 
 ## Estrutura
 
@@ -247,3 +247,9 @@ node node_modules/tsx/dist/cli.mjs scripts/report-qa.ts
 ```
 
 O primeiro comando verifica recebimento/reversão/auditoria no banco local e reverte a transação; o segundo gera um relatório fictício paginado e suas imagens de QA em tmp/pdfs/relatorio-qa. Consulte [docs/ETAPA5.md](docs/ETAPA5.md) para regras, testes, backfill e roteiro manual completo.
+
+## Identidade visual e produção
+
+Consulte [docs/IDENTIDADE_VISUAL.md](docs/IDENTIDADE_VISUAL.md) para paleta, tokens, contrastes, ajustes de imagens e limites da revisão visual. A fonte da paleta é `src/theme/palette.json`; após modificá-la, execute `node scripts/sync-theme.mjs` e `node scripts/check-theme.mjs`.
+
+A preparação para servidor Linux está em [docs/DEPLOY.md](docs/DEPLOY.md), com `.env.production.example`, `compose.production.yml` independente e `deploy/Caddyfile`. Inclui PostgreSQL privado, migrations antes do app, volumes de banco/documentos/imagens, HTTPS, cookies seguros e healthchecks. Nenhum deploy foi executado nesta etapa.

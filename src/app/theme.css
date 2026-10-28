@@ -1,0 +1,40 @@
+/* Gerado por scripts/sync-theme.mjs. Fonte: src/theme/palette.json. */
+:root {
+  --brand-primary: #FF6B03;
+  --brand-primary-hover: #EB5C00;
+  --brand-on-primary: #0F0F0F;
+  --brand-accent-text: #A83C00;
+  --brand-dark: #323333;
+  --brand-black: #0F0F0F;
+  --brand-white: #FFFFFF;
+  --brand-background: #FAFAFA;
+  --brand-surface: #FFFFFF;
+  --brand-border: #D7D7D5;
+  --brand-muted: #646666;
+  --brand-on-dark-muted: #CCCCCA;
+  --brand-soft: #F1F1F0;
+  --brand-soft-hover: #E6E6E4;
+  --brand-tint: #FFF2E8;
+  --brand-tint-strong: #FFE2CC;
+  --brand-focus: #A83C00;
+  --brand-focus-on-dark: #FF923D;
+  --brand-sidebar-hover: #252525;
+  --brand-auth-surface: #1B1B1B;
+  --brand-border-on-dark: #FFFFFF26;
+  --brand-glass: #FFFFFFF5;
+  --brand-shadow: #0F0F0F1A;
+  --brand-shadow-soft: #0F0F0F08;
+  --brand-shadow-hover: #0F0F0F14;
+  --brand-shadow-accent: #FF6B0326;
+  --brand-chart-primary: #B94600;
+  --brand-chart-secondary: #323333;
+  --success: #167044;
+  --success-soft: #EFF8F2;
+  --success-border: #BBDCC8;
+  --warning: #815000;
+  --warning-soft: #FFF4DA;
+  --danger: #B42335;
+  --danger-hover: #911E2C;
+  --danger-soft: #FFF0F1;
+  --danger-border: #E9BDC3;
+}
