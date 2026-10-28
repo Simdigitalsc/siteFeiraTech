@@ -89,6 +89,7 @@ test("migrations/seed reais por Prisma e páginas HTTP com perfis separados", { 
     ["/admin/pessoas-autorizadas", "Nova pessoa"], ["/admin/pessoas-autorizadas/novo", "Nova pessoa autorizada"],
     [`/admin/pessoas-autorizadas/${person.id}`, person.name], [`/admin/pessoas-autorizadas/${person.id}/editar`, "Editar pessoa autorizada"],
     ["/admin/solicitacoes", "Solicitações"], [`/admin/solicitacoes/${seededRequest.id}`, "Itens solicitados"],
+    ["/admin/vendas", "Vendas"], ["/admin/configuracoes", "Configurações da feira"],
   ];
   for (const [url, expected] of pages) {
     const response = await fetch(`${base}${url}`, { headers: { Cookie: cookie }, redirect: "manual" });
@@ -157,6 +158,9 @@ test("migrations/seed reais por Prisma e páginas HTTP com perfis separados", { 
     const bytes = Buffer.from(await response.arrayBuffer()); assert.equal(createHash("sha256").update(bytes).digest("hex"), document.sha256);
   }
   for (const headers of [new Headers(), new Headers({ Cookie: `ft_collaborator=${secondToken}` })]) assert.equal((await fetch(`${base}/documentos/${document.id}`, { headers })).status, 404);
+  for (const url of [`/storage/documents/${document.storageKey}`, `/documents/${document.storageKey}`, `/media/products/${document.storageKey}`]) {
+    assert.equal((await fetch(`${base}${url}`, { headers: { Cookie: cookie } })).status, 404, "Arquivo privado não pode ser servido como recurso estático ou fotografia");
+  }
   console.info("Conversão, conferência, vendas, históricos e PDFs autenticados/isolados verificados via HTTP.");
   await db.admin.update({ where: { id: admin.id }, data: { active: false } });
   assert.equal((await fetch(`${base}/admin/produtos`, { headers: { Cookie: cookie }, redirect: "manual" })).status, 307);

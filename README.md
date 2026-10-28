@@ -222,3 +222,5 @@ O termo usa PDFKit, fontes Noto Sans locais e o texto/timbrado extraídos de `do
 Para inspecionar um exemplo fictício: `node node_modules/tsx/dist/cli.mjs scripts/pdf-qa.ts` gera PDF e PNGs em `tmp/pdfs/`, ignorados pelo Git. A conferência expira após 15 minutos e precisa ser refeita se os dados mudarem. Parcelas precisam somar exatamente o saldo em centavos; não há distribuição automática de diferenças. Consulte o relatório sobre rollback e conciliação de arquivos após interrupção abrupta.
 
 Esta entrega termina na **Etapa 4**. O PDF de recibo de entrega não foi implementado; `DELIVERY_RECEIPT` e múltiplos documentos por venda foram preservados.
+
+Homologação técnica de 28/10/2026: consulte [docs/HOMOLOGACAO.md](docs/HOMOLOGACAO.md) para resultados dos testes, auditoria, inspeção do PDF e limites do ambiente. PostgreSQL persistente, concorrência nativa, Docker Compose e persistência após restart ainda não foram validados; a revisão interativa do navegador foi bloqueada pela ferramenta.
