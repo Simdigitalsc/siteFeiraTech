@@ -1,0 +1,10 @@
+# Usar junto de compose.production.yml enquanto não houver domínio.
+# Publica somente no loopback do servidor; acesso externo exclusivamente por SSH.
+services:
+  app:
+    environment:
+      APP_URL: http://localhost:3140
+    ports:
+      - "127.0.0.1:3140:3000"
+  proxy:
+    profiles: [public]

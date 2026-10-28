@@ -2,6 +2,8 @@
 
 Preparação de 28/10/2026. **Nenhum deploy foi executado nesta etapa.** Os comandos abaixo são um roteiro para execução posterior no servidor. O Compose de produção é completo e independente: não o combine com o `docker-compose.yml` local, que publica outras portas e possui finalidade diferente.
 
+Atualização: a implantação posterior por acesso privado está registrada em [IMPLANTACAO.md](IMPLANTACAO.md). A frase acima descreve a etapa original de preparação.
+
 ## Servidor e domínio
 
 - Linux com Docker Engine e plugin Docker Compose v2, Git e OpenSSL.
@@ -53,6 +55,33 @@ O Compose monta `DATABASE_URL` usando o host interno `db:5432`. A senha hexadeci
 `.env.production` é ignorado por Git e `.dockerignore`. Não copiar `.env` local, dumps, storage ou credenciais fictícias para a imagem. O serviço de seed não faz parte deste Compose e **não deve ser executado em produção**.
 
 ## Primeira inicialização planejada
+
+### Alternativa temporária sem domínio: túnel SSH
+
+O arquivo `compose.tunnel.yml` complementa **somente** o Compose de produção. Desativa o proxy por perfil e publica o app exclusivamente em `127.0.0.1:3140` no servidor. Mantém `SESSION_COOKIE_SECURE=true` e define `APP_URL=http://localhost:3140`. Não abrir essa porta no firewall ou no roteador e não vincular a `0.0.0.0`.
+
+O navegador acessa o loopback local e o trecho até o servidor é cifrado por SSH. Chromium/Chrome/Edge permitem cookies Secure na exceção de localhost; Safari pode não aceitar essa exceção. Não desabilitar cookies seguros para contornar isso. Referência: [cookies e localhost, MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies).
+
+Nesse modo, configurar `APP_DOMAIN=localhost`, `APP_URL=http://localhost:3140` e um `ACME_EMAIL` operacional no arquivo protegido; o proxy não será iniciado nem solicitará certificado. Depois de preencher os demais valores de ambiente:
+
+```bash
+docker compose --env-file .env.production -f compose.production.yml -f compose.tunnel.yml config --quiet
+docker compose --env-file .env.production -f compose.production.yml -f compose.tunnel.yml up -d --build db migrate app
+```
+
+No computador do operador, mantendo o terminal aberto:
+
+```bash
+ssh -N -L 127.0.0.1:3140:127.0.0.1:3140 -p PORTA_SSH USUARIO@SERVIDOR
+```
+
+Abrir **http://localhost:3140**, não o IP público nem o IP interno do servidor. A porta local 3140 deve estar livre; esse endereço também é a origem configurada das Server Actions. Acesso requer credencial SSH além da autenticação da aplicação. Não compartilhar a senha administrativa do servidor entre colaboradores; definir domínio/HTTPS ou acesso individual de rede antes de uma abertura mais ampla.
+
+No servidor, usar sempre os dois arquivos durante essa fase, inclusive em `ps`, `logs`, `restart`, backup e atualização. Se `.env.production` estiver fora do checkout, fornecer seu caminho absoluto em `--env-file`.
+
+Quando houver domínio, verificar primeiro portas 80/443 e serviços existentes. Em servidor compartilhado, integrar ao reverse proxy já existente ou escolher endereços/portas compatíveis antes de ativar o Caddy desta composição; não executar cegamente a versão pública ocupando portas de outros sistemas.
+
+### Domínio com HTTPS público
 
 ```bash
 docker compose --env-file .env.production -f compose.production.yml config --quiet
