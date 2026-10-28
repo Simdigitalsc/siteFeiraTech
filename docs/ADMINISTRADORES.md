@@ -74,8 +74,8 @@ Nos testes HTTP, requisições anônimas podem ser recusadas pelo middleware com
 6. Desative uma conta a partir de outro admin: login e sessões antigas devem ser recusados. Reative e confirme que é necessário novo login.
 7. Confira que nunca é possível desativar a própria conta nem o último ativo. Não há botão de exclusão física. Valide novamente os módulos existentes conforme seus roteiros.
 
-## Publicação posterior
+## Publicação em produção
 
-Esta melhoria foi implementada, testada e commitada no repositório; **não foi publicada automaticamente no servidor HTTP/IP**. A migration foi aplicada ao PostgreSQL local, não ao banco remoto de produção.
+Esta melhoria foi publicada no servidor HTTP/IP em 28/10/2026, mediante solicitação posterior de deploy. A release de aplicação é `7c77c03`, e a migration 009 foi aplicada também ao PostgreSQL de produção. Backup, testes da imagem Linux e verificações estão em [DEPLOY_ADMINISTRADORES.md](DEPLOY_ADMINISTRADORES.md).
 
-Ao atualizar o servidor posteriormente: fazer backup coordenado de banco e arquivos, disponibilizar a nova release mantendo `.env.production`, projeto `feira-tech-prod` e volumes existentes, construir os targets app/migrate, aplicar a migration 009 e iniciar o app atualizado. Usar `compose.production.yml` + `compose.ip.yml` enquanto estiver vigente o acesso por IP. Não executar seed, reset, `migrate dev` ou `down -v`. Evitar executar versões antigas e novas simultaneamente durante operações de senha; validar login e os novos fluxos após a atualização. A configuração de HTTP/HTTPS e cookies do ambiente não foi alterada por esta melhoria.
+Nas próximas atualizações: fazer backup coordenado de banco e arquivos, disponibilizar a nova release mantendo `.env.production`, projeto `feira-tech-prod` e volumes existentes, construir os targets app/migrate, aplicar as migrations e iniciar o app atualizado. Usar `compose.production.yml` + `compose.ip.yml` enquanto estiver vigente o acesso por IP. Não executar seed, reset, `migrate dev` ou `down -v`. Evitar executar versões antigas e novas simultaneamente durante operações de senha; validar login e os novos fluxos após a atualização. A configuração de HTTP/HTTPS e cookies do ambiente não foi alterada por esta melhoria.

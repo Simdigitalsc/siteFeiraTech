@@ -71,7 +71,7 @@ docs/                         # referências e relatório de validação
 
 O [schema Prisma completo](prisma/schema.prisma) é a referência integral das entidades e relacionamentos. Os modelos são `Admin`, `Collaborator`, `AuthorizedPerson`, `Product`, `ProductImage`, `EquipmentUnit`, `Cart`, `CartItem`, `PurchaseRequest`, `PurchaseRequestItem`, `Sale`, `SaleSnapshot`, `SaleDocument`, `Settings`, `Session` e `AuthThrottle`.
 
-A melhoria de gestão administrativa acrescenta `AdminAuditEvent` e `Admin.credentialVersion` na migration `202610280009_admin_management`. Rotas, segurança, testes e roteiro manual estão em [docs/ADMINISTRADORES.md](docs/ADMINISTRADORES.md). O comando `npm.cmd run test:admin-native` valida serviço, concorrência e HTTP em PostgreSQL real, com schema temporário e build atual. Essa melhoria não foi publicada automaticamente no servidor.
+A melhoria de gestão administrativa acrescenta `AdminAuditEvent` e `Admin.credentialVersion` na migration `202610280009_admin_management`. Rotas, segurança, testes e roteiro manual estão em [docs/ADMINISTRADORES.md](docs/ADMINISTRADORES.md). O comando `npm.cmd run test:admin-native` valida serviço, concorrência e HTTP em PostgreSQL real, com schema temporário e build atual. A publicação da release `7c77c03` está registrada em [docs/DEPLOY_ADMINISTRADORES.md](docs/DEPLOY_ADMINISTRADORES.md).
 
 ## Modelagem e regras importantes
 
@@ -214,7 +214,7 @@ Os testes SQL usam **PGlite em memória exclusivamente como dependência de dese
 
 `test:smoke` inicia o build em `127.0.0.1:3100`, verifica páginas públicas, redirects e recusa de documento sem sessão. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as nove migrations com Prisma migrate deploy**, executa o seed duas vezes e verifica ausência de drift entre schema e banco. Abre as 24 páginas administrativas anteriores e as sete novas rotas de administradores/perfil, catálogo, carrinho/conta e isolamento de solicitações. Também verifica conversão, vendas, históricos, dashboard/relatórios financeiros, recebimentos, exportações privadas PDF/CSV e as Server Actions de gestão de administradores/senhas. Encerra processos, storage temporário e banco; não altera `.env`.
 
-Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md), [docs/ETAPA3.md](docs/ETAPA3.md), [docs/ETAPA4.md](docs/ETAPA4.md), [docs/ETAPA5.md](docs/ETAPA5.md) e [docs/ADMINISTRADORES.md](docs/ADMINISTRADORES.md). As nove migrations foram aplicadas e validadas no PostgreSQL 17.11 local. A imagem Linux desta melhoria administrativa ainda não foi construída ou publicada.
+Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md), [docs/ETAPA3.md](docs/ETAPA3.md), [docs/ETAPA4.md](docs/ETAPA4.md), [docs/ETAPA5.md](docs/ETAPA5.md) e [docs/ADMINISTRADORES.md](docs/ADMINISTRADORES.md). As nove migrations foram aplicadas e validadas no PostgreSQL 17.11 local e na produção. A imagem Linux da melhoria administrativa foi construída, testada e publicada; ver [docs/DEPLOY_ADMINISTRADORES.md](docs/DEPLOY_ADMINISTRADORES.md).
 
 ## Validar a Etapa 3
 
