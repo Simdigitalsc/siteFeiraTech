@@ -19,7 +19,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "test:smoke": "node scripts/smoke.mjs",
     "test:http": "tsx --test tests/admin-http.integration.ts",
-    "test:admin-native": "tsx --test tests/admin-accounts.native.integration.ts"
+    "test:admin-native": "tsx --test tests/admin-accounts.native.integration.ts",
+    "test:settings-native": "tsx --test tests/settings.native.integration.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

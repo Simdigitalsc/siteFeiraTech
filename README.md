@@ -13,6 +13,7 @@ Etapas 1 a 5 da feira interna de equipamentos usados. Next.js 16 (App Router), R
 - Redefinição de senha separada e encerramento das sessões anteriores. Área `/minha-conta` com perfil, CPF mascarado e histórico de solicitações com valores capturados.
 - Schema, nove migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado para mais de um tipo de documento por venda.
 - Gestão de administradores, perfil, troca e redefinição de senhas, revogação de sessões e auditoria administrativa protegida contra alteração. Auto-desativação e desativação do último admin ativo são bloqueadas, inclusive sob concorrência.
+- Configurações gerais editáveis em formulário único, incluindo WhatsApp e Feira ativa. Salvamento validado no servidor, criação inicial sem seed e proteção contra sobrescrita de versão antiga. A feira inativa mantém o catálogo e bloqueia novas solicitações pelas regras existentes.
 - Solicitações `PurchaseRequest` criadas pelo carrinho, com número amigável `FT-000123`, preço definido pelo servidor, validação de estoque e envio idempotente. Admin consulta e altera status sem reservar nem vender equipamentos.
 - Link oficial `wa.me` gerado somente após a gravação da solicitação, com mensagem pronta. Número da TI configurável em Admin → Configurações. Não há envio automático de mensagem por API.
 - Conversão administrativa de itens aprovados: seleção de unidades AVAILABLE, pagamentos por unidade, representante e uma testemunha ativos e distintos, conferência, confirmação transacional e código FTV. Cada unidade gera uma Sale, um snapshot imutável e um termo PDF privado.
@@ -72,6 +73,8 @@ docs/                         # referências e relatório de validação
 O [schema Prisma completo](prisma/schema.prisma) é a referência integral das entidades e relacionamentos. Os modelos são `Admin`, `Collaborator`, `AuthorizedPerson`, `Product`, `ProductImage`, `EquipmentUnit`, `Cart`, `CartItem`, `PurchaseRequest`, `PurchaseRequestItem`, `Sale`, `SaleSnapshot`, `SaleDocument`, `Settings`, `Session` e `AuthThrottle`.
 
 A melhoria de gestão administrativa acrescenta `AdminAuditEvent` e `Admin.credentialVersion` na migration `202610280009_admin_management`. Rotas, segurança, testes e roteiro manual estão em [docs/ADMINISTRADORES.md](docs/ADMINISTRADORES.md). O comando `npm.cmd run test:admin-native` valida serviço, concorrência e HTTP em PostgreSQL real, com schema temporário e build atual. A publicação da release `7c77c03` está registrada em [docs/DEPLOY_ADMINISTRADORES.md](docs/DEPLOY_ADMINISTRADORES.md).
+
+A correção da edição de configurações está em [docs/CONFIGURACOES.md](docs/CONFIGURACOES.md). `npm.cmd run test:settings-native` valida campos, permissões, feira ativa/inativa e salvamento HTTP no PostgreSQL real, sem alterar os dados do schema público. Não exige migration e ainda não foi publicada no servidor.
 
 ## Modelagem e regras importantes
 
