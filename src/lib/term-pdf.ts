@@ -19,7 +19,7 @@ export class PurchaseTermRenderer implements TermRenderer {
     const paragraphs: string[] = JSON.parse(source.toString("utf8"));
     const required = ["1. IDENTIFICAÇÃO DAS PARTES", "2. IDENTIFICAÇÃO DO EQUIPAMENTO", "3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO", "4. CONDIÇÕES DE PAGAMENTO", "5. DESLIGAMENTO DO(A) COLABORADOR(A)", "6. ENTREGA E TRANSFERÊNCIA DO EQUIPAMENTO", "7. DISPOSIÇÕES GERAIS", "ASSINATURAS"];
     if (!required.every((heading) => paragraphs.includes(heading))) throw new Error("Modelo original do termo inválido ou incompleto.");
-    return { paragraphs, header, regular, bold, hash: createHash("sha256").update(source).update(header).update(regular).update(bold).update(info).digest("hex") };
+    return { paragraphs, header, regular, bold, hash: createHash("sha256").update("purchase-term:v2:single-witness:last-installment").update(source).update(header).update(regular).update(bold).update(info).digest("hex") };
   }
   async fingerprint() { return (await this.assets()).hash; }
   async render(snapshot: TermSnapshot, number: number) {
@@ -52,7 +52,10 @@ export class PurchaseTermRenderer implements TermRenderer {
     for (const text of sourceSection("2. IDENTIFICAÇÃO DO EQUIPAMENTO", "3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO")) paragraph(text);
     heading("3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO"); for (const text of sourceSection("3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO", "4. CONDIÇÕES DE PAGAMENTO")) paragraph(text);
     heading("4. CONDIÇÕES DE PAGAMENTO");
-    field("Valor total", money(snapshot.totalValue)); field("Saldo a parcelar", money(snapshot.installmentBalance)); field("Quantidade de parcelas", String(snapshot.installmentCount)); field("Valor de cada parcela", money(snapshot.installmentValue));
+    field("Valor total", money(snapshot.totalValue)); field("Saldo a parcelar", money(snapshot.installmentBalance)); field("Quantidade de parcelas", String(snapshot.installmentCount));
+    const adjustedLast = snapshot.lastInstallmentValue && !snapshot.lastInstallmentValue.equals(snapshot.installmentValue);
+    field(adjustedLast ? `Valor das ${snapshot.installmentCount - 1} primeiras parcelas` : "Valor de cada parcela", money(snapshot.installmentValue));
+    if (adjustedLast) field("Valor da última parcela (ajuste de centavos)", money(snapshot.lastInstallmentValue!));
     field("Primeira parcela", snapshot.firstInstallmentDate ? formatDate(snapshot.firstInstallmentDate) : "Não se aplica"); field("Forma de pagamento", paymentLabels[snapshot.paymentMethod]);
     for (const text of sourceSection("4. CONDIÇÕES DE PAGAMENTO", "5. DESLIGAMENTO DO(A) COLABORADOR(A)")) paragraph(text);
     heading("5. DESLIGAMENTO DO(A) COLABORADOR(A)"); for (const text of sourceSection("5. DESLIGAMENTO DO(A) COLABORADOR(A)", "6. ENTREGA E TRANSFERÊNCIA DO EQUIPAMENTO")) paragraph(text);
@@ -60,7 +63,7 @@ export class PurchaseTermRenderer implements TermRenderer {
     heading("7. DISPOSIÇÕES GERAIS"); for (const text of sourceSection("7. DISPOSIÇÕES GERAIS", "ASSINATURAS")) paragraph(text);
     room(45); paragraph(`${snapshot.companyCity}/${snapshot.companyState}, ${snapshot.saleDate.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" })}.`);
     heading("ASSINATURAS");
-    for (const [title, name, detail] of [["COLABORADOR(A) / COMPRADOR(A)", snapshot.collaboratorName, ""], ["REPRESENTANTE DA SIM.DIGITAL", snapshot.representativeName, `Cargo: ${snapshot.representativeRole}`], ["TESTEMUNHA 1", snapshot.witness1Name, `CPF: ${formatCpf(snapshot.witness1Cpf)}`], ["TESTEMUNHA 2", snapshot.witness2Name, `CPF: ${formatCpf(snapshot.witness2Cpf)}`]]) {
+    for (const [title, name, detail] of [["COLABORADOR(A) / COMPRADOR(A)", snapshot.collaboratorName, ""], ["REPRESENTANTE DA SIM.DIGITAL", snapshot.representativeName, `Cargo: ${snapshot.representativeRole}`], ["TESTEMUNHA", snapshot.witnessName, `CPF: ${formatCpf(snapshot.witnessCpf)}`]]) {
       doc.font("Body").fontSize(10);
       const blockHeight = [title, `Nome: ${name}`, detail, "Assinatura: __________________________________________________"].filter(Boolean).reduce((sum, text) => sum + doc.heightOfString(text, { width }), 38);
       room(blockHeight); doc.moveDown(.6); doc.font("Strong").fontSize(10).text(title, { width, paragraphGap: 5 });

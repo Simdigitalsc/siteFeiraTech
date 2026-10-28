@@ -2,6 +2,8 @@
 
 Data: **28/10/2026** (America/Sao_Paulo). Base: commit `c78af13`.
 
+> Registro posterior: após esta homologação, o PostgreSQL real passou a estar disponível em localhost:5432. A aplicação e validação da migration de testemunha única/parcelas está documentada em [AJUSTES_VENDA.md](AJUSTES_VENDA.md). Isso não significa aprovação dos demais testes de infraestrutura que não foram executados neste relatório.
+
 ## Resultado e escopo autorizado
 
 **Aprovadas as verificações automatizadas e a inspeção do PDF realizadas neste ambiente. Não é uma aprovação de execução em PostgreSQL persistente ou Docker.**

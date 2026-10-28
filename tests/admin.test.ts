@@ -144,7 +144,7 @@ test("CRUDs administrativos via Prisma e PostgreSQL isolado (PGlite socket somen
     await service.setActive("person", person.id, { active: true });
   });
   await t.test("bloqueia exclusão com histórico e permite excluir cadastros sem dependências", async () => {
-    await db.sale.create({ data: { collaboratorId: collaborator.id, equipmentUnitId: unit.id, representativeId: person.id, witness1Id: person.id, totalValue: 120, installmentBalance: 0, installmentCount: 0, installmentValue: 0, paymentMethod: "PIX" } });
+    await db.sale.create({ data: { collaboratorId: collaborator.id, equipmentUnitId: unit.id, representativeId: person.id, witnessId: person.id, totalValue: 120, installmentBalance: 0, installmentCount: 0, installmentValue: 0, paymentMethod: "PIX" } });
     await assert.rejects(service.deletePersonOrCollaborator("collaborator", collaborator.id), /possui vendas ou solicitações/);
     await assert.rejects(service.deletePersonOrCollaborator("person", person.id), /vinculada a uma venda ou termo/);
     const unused = await service.saveProduct({ ...productInput, category: "CELLPHONE" }, [{ uploadIndex: 0, alt: "Foto" }], [imageFile()]);

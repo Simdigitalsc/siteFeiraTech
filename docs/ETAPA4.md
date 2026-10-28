@@ -1,5 +1,7 @@
 # Etapa 4 — Vendas por unidade e termo de compra
 
+> Atualização de 28/10/2026: as regras de responsáveis e parcelas descritas na entrega original abaixo foram substituídas pelos [ajustes do fluxo de venda](AJUSTES_VENDA.md). Novas vendas usam representante e uma testemunha distintos, e a última parcela absorve diferenças de centavos. O conteúdo abaixo registra a entrega original.
+
 Entrega de 27/10/2026. As etapas anteriores foram preservadas. O catálogo é público; carrinho e solicitações exigem colaborador; conversão exige administrador. O recibo de entrega não foi desenvolvido.
 
 ## Fluxo e regras

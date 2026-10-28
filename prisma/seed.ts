@@ -43,7 +43,8 @@ async function main() {
         cpf: syntheticCpf(String(i).padStart(9, "0")), phone: "00000000000",
       } });
     }
-    for (const [index, name, role] of [[11, "Representante Exemplo", `Representante da ${settings.companyName}`], [12, "Pessoa Autorizada Exemplo A", "Analista"], [13, "Pessoa Autorizada Exemplo B", "Assistente"]] as const) {
+    // Duas pessoas bastam; cadastros existentes adicionais são preservados pelo seed.
+    for (const [index, name, role] of [[11, "Representante Exemplo", `Representante da ${settings.companyName}`], [12, "Testemunha Exemplo", "Analista"]] as const) {
       const cpf = syntheticCpf(String(index).padStart(9, "0"));
       await tx.authorizedPerson.upsert({ where: { cpf }, update: {}, create: { cpf, name, role } });
     }

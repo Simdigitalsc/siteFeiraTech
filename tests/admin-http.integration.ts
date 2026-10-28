@@ -138,11 +138,12 @@ test("migrations/seed reais por Prisma e páginas HTTP com perfis separados", { 
   const available = await db.equipmentUnit.findFirstOrThrow({ where: { productId: item.productId, status: "AVAILABLE" } });
   const people = await db.authorizedPerson.findMany({ where: { active: true }, take: 3 });
   const saleService = new SaleService(db, storage, new PurchaseTermRenderer(), async () => ({ ownerId: admin.id }));
-  const conversion = await saleService.prepare({ requestItemId: item.id, saleDate: "2026-10-27", representativeId: people[0].id, witness1Id: people[1].id, witness2Id: people[2].id, units: [{ equipmentUnitId: available.id, payment: { totalValue: item.unitPriceSnapshot.toFixed(2), installmentBalance: "0", installmentCount: 0, installmentValue: "0", firstInstallmentDate: "", paymentMethod: "PIX" } }] });
+  const conversion = await saleService.prepare({ requestItemId: item.id, saleDate: "2026-10-27", representativeId: people[0].id, witnessId: people[1].id, units: [{ equipmentUnitId: available.id, payment: { totalValue: item.unitPriceSnapshot.toFixed(2), installmentBalance: "0", installmentCount: 0, installmentValue: "0", firstInstallmentDate: "", paymentMethod: "PIX" } }] });
   for (const url of [`/admin/solicitacoes/${submitted.id}/converter/${item.id}`, `/admin/vendas/conferencia/${conversion.id}`]) {
     const response = await fetch(`${base}${url}`, { headers: { Cookie: cookie } }); const html = await response.text();
     assert.equal(response.status, 200); assert.ok(!html.includes("Não foi possível carregar esta página"));
     assert.ok(html.includes(url.includes("conferencia") ? "Confirmar venda e gerar termo" : "Revisar dados da venda"));
+    assert.ok(!html.includes("Testemunha 1") && !html.includes("Testemunha 2"), "Fluxo novo exige somente uma testemunha");
   }
   const sales = await saleService.confirm(conversion.id);
   const document = await db.saleDocument.findFirstOrThrow({ where: { saleId: sales[0].id } });

@@ -58,7 +58,7 @@ test("migrations PostgreSQL e invariantes do domínio (PGlite apenas em memória
   const product = { id: "p1", name: "Monitor Fictício", category: "MONITOR", brand: "Marca", model: "Modelo", price: "120.00", description: "Teste", updatedAt: now };
   await insert("Product", product);
   for (let i = 1; i <= 2; i++) await insert("EquipmentUnit", { id: `u${i}`, productId: "p1", serialNumber: `SERIAL-${i}`, assetNumber: `ASSET-${i}`, accessories: "Cabo", condition: "Bom", operatingCondition: "Operante", knownDefects: "Riscos", updatedAt: now });
-  const sale = { id: "s1", collaboratorId: "c1", equipmentUnitId: "u1", totalValue: "120.00", installmentBalance: "0.00", installmentCount: 0, installmentValue: "0.00", paymentMethod: "PIX", representativeId: "w1", witness1Id: "w2", witness2Id: "w3", updatedAt: now };
+  const sale = { id: "s1", collaboratorId: "c1", equipmentUnitId: "u1", totalValue: "120.00", installmentBalance: "0.00", installmentCount: 0, installmentValue: "0.00", paymentMethod: "PIX", representativeId: "w1", witnessId: "w2", updatedAt: now };
 
   await t.test("unidades aceitam um identificador, múltiplos NULLs, e mantêm a unicidade dos preenchidos", async () => {
     await insert("Product", { ...product, id: "p-identifiers" });
@@ -114,13 +114,13 @@ test("migrations PostgreSQL e invariantes do domínio (PGlite apenas em memória
     await assert.rejects(insert("Session", { id: "bad-session", tokenHash: "a".repeat(64), role: "ADMIN", collaboratorId: "c1", expiresAt: now }), /session_owner_matches_role/);
   });
   await t.test("testemunhas repetidas e parcelamento inconsistente são rejeitados", async () => {
-    await assert.rejects(insert("Sale", { ...sale, id: "bad-witness", witness2Id: "w2" }), /distinct_witnesses/);
+    await assert.rejects(insert("Sale", { ...sale, id: "bad-witness", status: "COMPLETED", witnessId: "w1" }), /sale_distinct_representative_witness/);
     await assert.rejects(insert("Sale", { ...sale, id: "bad-finance", installmentBalance: "121" }), /sale_financial_values/);
   });
   await t.test("venda concluída exige snapshot e unidade SOLD", async () => {
     await assert.rejects(insert("Sale", { ...sale, id: "bad-completed", status: "COMPLETED" }), /requires immutable snapshot/);
   });
-  const snapshot = { id: "snap1", saleId: "s1", collaboratorName: "Pessoa Fictícia", collaboratorCpf: "00000000191", equipmentName: "Monitor Fictício", equipmentBrand: "Marca", equipmentModel: "Modelo", equipmentSerial: "SERIAL-1", equipmentAssetNumber: "ASSET-1", equipmentAccessories: "Cabo", equipmentCondition: "Bom", equipmentDefects: "Riscos", equipmentOperatingCondition: "Operante", representativeName: "Pessoa 1", representativeCpf: "00000000001", representativeRole: "Função fictícia", witness1Name: "Pessoa 2", witness1Cpf: "00000000002", witness2Name: "Pessoa 3", witness2Cpf: "00000000003", totalValue: "120.00", installmentBalance: "0", installmentCount: 0, installmentValue: "0", paymentMethod: "PIX", saleDate: now };
+  const snapshot = { id: "snap1", saleId: "s1", collaboratorName: "Pessoa Fictícia", collaboratorCpf: "00000000191", equipmentName: "Monitor Fictício", equipmentBrand: "Marca", equipmentModel: "Modelo", equipmentSerial: "SERIAL-1", equipmentAssetNumber: "ASSET-1", equipmentAccessories: "Cabo", equipmentCondition: "Bom", equipmentDefects: "Riscos", equipmentOperatingCondition: "Operante", representativeName: "Pessoa 1", representativeCpf: "00000000001", representativeRole: "Função fictícia", witnessName: "Pessoa 2", witnessCpf: "00000000002",  totalValue: "120.00", installmentBalance: "0", installmentCount: 0, installmentValue: "0", paymentMethod: "PIX", saleDate: now };
   await t.test("snapshots preservam identificador ausente e continuam exigindo ao menos um", async () => {
     for (const [id, serial, asset] of [["serial-snapshot", "SERIAL-2", null], ["asset-snapshot", null, "ASSET-2"]]) {
       await insert("Sale", { ...sale, id: `sale-${id}`, equipmentUnitId: "u2" });

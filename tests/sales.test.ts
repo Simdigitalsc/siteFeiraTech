@@ -29,25 +29,26 @@ test("conversão administrativa, documentos privados e rollback via Prisma/Postg
   const service = new SaleService(db, storage, renderer, authorize);
   const collaborator = await db.collaborator.create({ data: { fullName: "Comprador original", cpf: "00000000191", email: "buyer@example.test", department: "TI", phone: "48999999999", passwordHash: "test-only" } });
   const other = await db.collaborator.create({ data: { fullName: "Outra pessoa", cpf: "00000000515", email: "other@example.test", department: "TI", phone: "48999999999", passwordHash: "test-only" } });
-  const people = await Promise.all(["00000000272", "00000000353", "00000000434"].map((cpf, i) => db.authorizedPerson.create({ data: { name: `Responsável ${i}`, cpf, role: "TI" } })));
+  const people = await Promise.all(["00000000272", "00000000353"].map((cpf, i) => db.authorizedPerson.create({ data: { name: `Responsável ${i}`, cpf, role: "TI" } })));
   await db.settings.create({ data: { id: "fair", welcomeMessage: "Teste", pickupInstructions: "TI" } });
   let serial = 0;
   async function fixture(quantity = 1) {
     const product = await db.product.create({ data: { name: `Equipamento ${++serial}`, category: "CELLPHONE", brand: "Marca", model: "Modelo", price: "120.50", description: "Teste" } });
     const units = await Promise.all(Array.from({ length: quantity }, () => db.equipmentUnit.create({ data: { productId: product.id, assetNumber: `TEST-${++serial}`, accessories: "Cabo", condition: "Bom", operatingCondition: "Operante", knownDefects: "Riscos" } })));
     const request = await db.purchaseRequest.create({ data: { collaboratorId: collaborator.id, status: "APPROVED", items: { create: { productId: product.id, quantity, unitPriceSnapshot: "120.50" } } }, include: { items: true } });
-    const input = { requestItemId: request.items[0].id, saleDate: "2026-10-27", representativeId: people[0].id, witness1Id: people[1].id, witness2Id: people[2].id, units: units.map((unit) => ({ equipmentUnitId: unit.id, payment: { totalValue: "120.50", installmentBalance: "120.50", installmentCount: 2, installmentValue: "60.25", firstInstallmentDate: "2026-11-05", paymentMethod: "PAYROLL_DEDUCTION" } })) };
+    const input = { requestItemId: request.items[0].id, saleDate: "2026-10-27", representativeId: people[0].id, witnessId: people[1].id, units: units.map((unit) => ({ equipmentUnitId: unit.id, payment: { totalValue: "120.50", installmentBalance: "120.50", installmentCount: 2, installmentValue: "60.25", firstInstallmentDate: "2026-11-05", paymentMethod: "PAYROLL_DEDUCTION" } })) };
     return { product, units, request, input };
   }
   const first = await fixture(2);
   await t.test("validadores recusam dinheiro, datas, parcelas e responsáveis inconsistentes", () => {
     assert.equal(conversionSchema.safeParse(first.input).success, true);
     for (const patch of [{ totalValue: "-1" }, { installmentCount: 0 }, { installmentValue: "60.24" }, { firstInstallmentDate: "2026-02-30" }, { installmentBalance: "121" }, { paymentMethod: "CASH" }]) assert.equal(conversionSchema.safeParse({ ...first.input, units: first.input.units.map((unit) => ({ ...unit, payment: { ...unit.payment, ...patch } })) }).success, false);
-    assert.equal(conversionSchema.safeParse({ ...first.input, witness2Id: people[1].id }).success, false);
+    assert.equal(conversionSchema.safeParse({ ...first.input, witnessId: "" }).success, false);
+    assert.equal(conversionSchema.safeParse({ ...first.input, representativeId: "" }).success, false);
     assert.equal(conversionSchema.safeParse({ ...first.input, representativeId: people[1].id }).success, false);
     assert.equal(conversionSchema.safeParse({ ...first.input, units: [first.input.units[0], first.input.units[0]] }).success, false);
   });
-  await t.test("apenas APPROVED, unidades AVAILABLE do mesmo produto e três pessoas ativas", async () => {
+  await t.test("apenas APPROVED, unidades AVAILABLE do mesmo produto e duas pessoas ativas", async () => {
     for (const status of ["PENDING", "REJECTED", "CANCELLED"] as const) {
       await db.purchaseRequest.update({ where: { id: first.request.id }, data: { status } });
       await assert.rejects(service.prepare(first.input), /aprovadas/);
@@ -159,5 +160,23 @@ test("conversão administrativa, documentos privados e rollback via Prisma/Postg
     await assert.rejects(db.purchaseRequest.update({ where: { id: a.request.id }, data: { status: "REJECTED" } }));
     await service.confirm((await service.prepare(b.input)).id);
     assert.ok((await db.purchaseRequest.findUniqueOrThrow({ where: { id: a.request.id } })).completedAt);
+  });
+  await t.test("venda integral e parcelamentos exato/residual congelam valores e uma testemunha", async () => {
+    for (const [total, balance, count, value, last, method] of [["180", "0", 0, "0", null, "PIX"], ["600", "600", 3, "200", "200.00", "PAYROLL_DEDUCTION"], ["100", "100", 3, "33.33", "33.34", "PAYROLL_DEDUCTION"]] as const) {
+      const data = await fixture();
+      const input = { ...data.input, units: [{ equipmentUnitId: data.units[0].id, payment: { totalValue: total, installmentBalance: balance, installmentCount: count, installmentValue: value, firstInstallmentDate: count ? "2026-11-05" : "", paymentMethod: method } }] };
+      const review = await service.prepare(input);
+      assert.equal((await service.review(review.id)).snapshots[0].lastInstallmentValue?.toFixed(2) ?? null, last);
+      const [created] = await service.confirm(review.id);
+      const sale = await db.sale.findUniqueOrThrow({ where: { id: created.id }, include: { snapshot: true, documents: true } });
+      assert.equal(sale.witnessId, people[1].id); assert.equal(sale.legacyWitness2Id, null);
+      assert.equal(sale.snapshot!.version, 2); assert.equal(sale.snapshot!.witnessCpf, people[1].cpf);
+      assert.equal(sale.snapshot!.legacyWitness2Name, null); assert.equal(sale.snapshot!.legacyWitness2Cpf, null);
+      assert.equal(sale.snapshot!.lastInstallmentValue?.toFixed(2) ?? null, last);
+      assert.equal(sale.lastInstallmentValue?.toFixed(2) ?? null, last);
+      assert.ok(sale.snapshot!.totalValue.equals(total)); assert.equal(sale.documents.length, 1);
+      if (count) assert.ok(sale.installmentValue.times(count - 1).plus(sale.lastInstallmentValue!).equals(balance));
+      assert.equal((await db.equipmentUnit.findUniqueOrThrow({ where: { id: data.units[0].id } })).status, "SOLD");
+    }
   });
 });

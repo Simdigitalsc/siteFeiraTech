@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
+import { installmentPlan } from "./installments";
 
 import { newPaymentMethods } from "./sale-utils";
 export { paymentLabels, newPaymentMethods, saleCode, formatCpf, formatDate } from "./sale-utils";
@@ -20,17 +21,16 @@ export const paymentSchema = z.object({
   if (balance.gt(total)) ctx.addIssue({ code: "custom", message: "O saldo a parcelar não pode superar o valor total." });
   if (balance.isZero()) {
     if (data.installmentCount !== 0 || !installment.isZero() || data.firstInstallmentDate !== "") ctx.addIssue({ code: "custom", message: "Sem saldo a parcelar, informe zero parcelas, valor zero e deixe a primeira parcela vazia." });
-  } else if (!data.installmentCount || installment.lte(0) || !data.firstInstallmentDate || !installment.times(data.installmentCount).equals(balance)) {
-    ctx.addIssue({ code: "custom", message: "Confira o parcelamento: quantidade e valor devem ser positivos, a data é obrigatória e as parcelas precisam fechar exatamente o saldo." });
+  } else if (!data.installmentCount || installment.lte(0) || !data.firstInstallmentDate || !installmentPlan(data.installmentBalance, data.installmentCount, data.installmentValue)) {
+    ctx.addIssue({ code: "custom", message: "Confira o parcelamento: quantidade e valor devem ser positivos e a data é obrigatória. A última parcela absorve apenas a diferença de arredondamento em centavos." });
   }
 });
 export const conversionSchema = z.object({
   requestItemId: z.string().min(1).max(100), saleDate: dateSchema,
-  representativeId: z.string().min(1).max(100), witness1Id: z.string().min(1).max(100), witness2Id: z.string().min(1).max(100),
+  representativeId: z.string().min(1, "Selecione o representante.").max(100), witnessId: z.string().min(1, "Selecione a testemunha.").max(100),
   units: z.array(z.object({ equipmentUnitId: z.string().min(1).max(100), payment: paymentSchema }).strict()).min(1).max(999),
 }).strict().superRefine((data, ctx) => {
-  if (data.witness1Id === data.witness2Id) ctx.addIssue({ code: "custom", message: "A Testemunha 1 e a Testemunha 2 precisam ser pessoas diferentes." });
-  if ([data.witness1Id, data.witness2Id].includes(data.representativeId)) ctx.addIssue({ code: "custom", message: "Representante e testemunhas devem ser três pessoas diferentes." });
+  if (data.witnessId === data.representativeId) ctx.addIssue({ code: "custom", message: "Representante e testemunha devem ser pessoas diferentes." });
   if (new Set(data.units.map((unit) => unit.equipmentUnitId)).size !== data.units.length) ctx.addIssue({ code: "custom", message: "Selecione unidades físicas distintas para cada equipamento." });
 });
 export type ConversionInput = z.infer<typeof conversionSchema>;

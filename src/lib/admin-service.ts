@@ -170,7 +170,7 @@ export class AdminService {
         await tx.collaborator.delete({ where: { id } });
       } else {
         await tx.$queryRaw`SELECT "id" FROM "AuthorizedPerson" WHERE "id" = ${id} FOR UPDATE`;
-        const person = await tx.authorizedPerson.findUnique({ where: { id }, include: { _count: { select: { representedSales: true, firstWitnessSales: true, secondWitnessSales: true } } } });
+        const person = await tx.authorizedPerson.findUnique({ where: { id }, include: { _count: { select: { representedSales: true, witnessedSales: true, legacySecondWitnessSales: true } } } });
         if (!person) throw new AdminError("Pessoa autorizada não encontrada.");
         if (Object.values(person._count).some((count) => count > 0)) throw new AdminError("Esta pessoa está vinculada a uma venda ou termo e não pode ser excluída. Desative o cadastro.");
         await tx.authorizedPerson.delete({ where: { id } });
