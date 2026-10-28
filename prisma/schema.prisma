@@ -63,17 +63,43 @@ enum ReceiptAction {
   REVERSED
 }
 
+enum AdminAuditAction {
+  CREATE
+  UPDATE
+  ACTIVATE
+  DEACTIVATE
+  RESET_PASSWORD
+  CHANGE_PASSWORD
+}
+
 model Admin {
   id           String    @id @default(cuid())
   name         String
   email        String    @unique
   passwordHash String
+  credentialVersion Int @default(0)
   active       Boolean   @default(true)
   sessions     Session[]
   conversions  SaleConversion[]
   receiptEvents PaymentReceiptEvent[]
+  auditActions AdminAuditEvent[] @relation("AdminAuditActor")
+  auditTargets AdminAuditEvent[] @relation("AdminAuditTarget")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+model AdminAuditEvent {
+  id            String @id @default(cuid())
+  actorAdminId  String
+  targetAdminId String
+  actor         Admin @relation("AdminAuditActor", fields: [actorAdminId], references: [id], onDelete: Restrict)
+  target        Admin @relation("AdminAuditTarget", fields: [targetAdminId], references: [id], onDelete: Restrict)
+  action        AdminAuditAction
+  metadata      Json @default("{}")
+  createdAt     DateTime @default(now())
+
+  @@index([targetAdminId, createdAt])
+  @@index([actorAdminId, createdAt])
 }
 
 model Collaborator {

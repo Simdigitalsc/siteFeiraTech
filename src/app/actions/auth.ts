@@ -20,7 +20,7 @@ async function login(formData: FormData, role: "ADMIN" | "COLLABORATOR"): Promis
     const user = await authenticateCredentials(db, role, email, password);
     if (!user) return { error: "E-mail ou senha inválidos, ou acesso inativo." };
     ownerId = user.id;
-    await createSession(role, ownerId);
+    await createSession(role, ownerId, user.credentialVersion);
   } catch {
     return { error: "Não foi possível entrar. Verifique se o banco de dados está disponível." };
   }

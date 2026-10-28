@@ -15,6 +15,7 @@ import { FinanceService } from "../src/lib/finance";
 import { mkdtemp, readdir, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { checkAdminAccountHttp } from "./fixtures/admin-account-http-checks";
 
 async function freePort() {
   return new Promise<number>((resolve, reject) => {
@@ -178,6 +179,9 @@ test("migrations/seed reais por Prisma e páginas HTTP com perfis separados", { 
     assert.equal((await fetch(`${base}${url}`, { headers: { Cookie: cookie } })).status, 404, "Arquivo privado não pode ser servido como recurso estático ou fotografia");
   }
   console.info("Conversão, conferência, vendas, históricos e PDFs autenticados/isolados verificados via HTTP.");
+  await t.test("gestão de administradores e perfil via HTTP sem expor hashes", async () => {
+    await checkAdminAccountHttp(db, base, admin.id, cookie, `ft_collaborator=${collaboratorToken}`);
+  });
   await db.admin.update({ where: { id: admin.id }, data: { active: false } });
   assert.equal((await fetch(`${base}/admin/produtos`, { headers: { Cookie: cookie }, redirect: "manual" })).status, 307);
   console.info(`${pages.length} páginas administrativas, catálogo sem identificadores, carrinho/conferência/conta e isolamento de solicitações verificados.`);

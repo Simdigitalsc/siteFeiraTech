@@ -11,7 +11,8 @@ Etapas 1 a 5 da feira interna de equipamentos usados. Next.js 16 (App Router), R
 - CRUDs administrativos de produtos, unidades físicas, colaboradores e pessoas autorizadas: cadastro, consulta, edição, ativação/desativação e exclusão segura. Busca, filtros e paginação de 15 registros; confirmações para exclusão, desativação e redefinição de senha.
 - Fotografias com upload múltiplo, miniaturas, descrição, escolha da principal, reordenação e remoção. Especificações do produto editadas por pares de característica/valor.
 - Redefinição de senha separada e encerramento das sessões anteriores. Área `/minha-conta` com perfil, CPF mascarado e histórico de solicitações com valores capturados.
-- Schema, oito migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado para mais de um tipo de documento por venda.
+- Schema, nove migrations, seed fictício, Docker, armazenamento de imagens e armazenamento privado para mais de um tipo de documento por venda.
+- Gestão de administradores, perfil, troca e redefinição de senhas, revogação de sessões e auditoria administrativa protegida contra alteração. Auto-desativação e desativação do último admin ativo são bloqueadas, inclusive sob concorrência.
 - Solicitações `PurchaseRequest` criadas pelo carrinho, com número amigável `FT-000123`, preço definido pelo servidor, validação de estoque e envio idempotente. Admin consulta e altera status sem reservar nem vender equipamentos.
 - Link oficial `wa.me` gerado somente após a gravação da solicitação, com mensagem pronta. Número da TI configurável em Admin → Configurações. Não há envio automático de mensagem por API.
 - Conversão administrativa de itens aprovados: seleção de unidades AVAILABLE, pagamentos por unidade, representante e uma testemunha ativos e distintos, conferência, confirmação transacional e código FTV. Cada unidade gera uma Sale, um snapshot imutável e um termo PDF privado.
@@ -69,6 +70,8 @@ docs/                         # referências e relatório de validação
 ```
 
 O [schema Prisma completo](prisma/schema.prisma) é a referência integral das entidades e relacionamentos. Os modelos são `Admin`, `Collaborator`, `AuthorizedPerson`, `Product`, `ProductImage`, `EquipmentUnit`, `Cart`, `CartItem`, `PurchaseRequest`, `PurchaseRequestItem`, `Sale`, `SaleSnapshot`, `SaleDocument`, `Settings`, `Session` e `AuthThrottle`.
+
+A melhoria de gestão administrativa acrescenta `AdminAuditEvent` e `Admin.credentialVersion` na migration `202610280009_admin_management`. Rotas, segurança, testes e roteiro manual estão em [docs/ADMINISTRADORES.md](docs/ADMINISTRADORES.md). O comando `npm.cmd run test:admin-native` valida serviço, concorrência e HTTP em PostgreSQL real, com schema temporário e build atual. Essa melhoria não foi publicada automaticamente no servidor.
 
 ## Modelagem e regras importantes
 
@@ -209,9 +212,9 @@ npm.cmd run test:http
 
 Os testes SQL usam **PGlite em memória exclusivamente como dependência de desenvolvimento**, aplicando os arquivos reais de migration e verificando constraints/triggers. Os testes de CRUD e vendas usam o Prisma Client real via socket PostgreSQL isolado e storage temporário; geram PDFs reais com dados fictícios. Isso não altera o datasource da aplicação, não grava no banco real e não substitui o PostgreSQL do ambiente local/produção. Os testes de chamadas concorrentes no banco isolado não substituem o teste de contenção com conexões simultâneas no PostgreSQL 17.
 
-`test:smoke` inicia o build em `127.0.0.1:3100`, verifica páginas públicas, redirects e recusa de documento sem sessão. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as oito migrations com Prisma migrate deploy**, executa o seed duas vezes e verifica ausência de drift entre schema e banco. Abre 24 páginas administrativas, catálogo, carrinho/conta e isolamento de solicitações. Também verifica conversão, vendas, históricos, dashboard/relatórios financeiros, recebimentos e exportações privadas PDF/CSV. Encerra processos, storage temporário e banco; não altera `.env`.
+`test:smoke` inicia o build em `127.0.0.1:3100`, verifica páginas públicas, redirects e recusa de documento sem sessão. Requer porta 3100 livre e build pronto. `test:http` exige o build, cria banco isolado em porta aleatória, aplica **as nove migrations com Prisma migrate deploy**, executa o seed duas vezes e verifica ausência de drift entre schema e banco. Abre as 24 páginas administrativas anteriores e as sete novas rotas de administradores/perfil, catálogo, carrinho/conta e isolamento de solicitações. Também verifica conversão, vendas, históricos, dashboard/relatórios financeiros, recebimentos, exportações privadas PDF/CSV e as Server Actions de gestão de administradores/senhas. Encerra processos, storage temporário e banco; não altera `.env`.
 
-Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md), [docs/ETAPA3.md](docs/ETAPA3.md), [docs/ETAPA4.md](docs/ETAPA4.md) e [docs/ETAPA5.md](docs/ETAPA5.md). As oito migrations foram aplicadas e validadas no PostgreSQL 17.11 local. A validação da imagem Linux não faz parte desta etapa.
+Consulte [docs/ETAPA1.md](docs/ETAPA1.md), [docs/ETAPA2.md](docs/ETAPA2.md), [docs/ETAPA3.md](docs/ETAPA3.md), [docs/ETAPA4.md](docs/ETAPA4.md), [docs/ETAPA5.md](docs/ETAPA5.md) e [docs/ADMINISTRADORES.md](docs/ADMINISTRADORES.md). As nove migrations foram aplicadas e validadas no PostgreSQL 17.11 local. A imagem Linux desta melhoria administrativa ainda não foi construída ou publicada.
 
 ## Validar a Etapa 3
 

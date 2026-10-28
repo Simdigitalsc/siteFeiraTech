@@ -4,20 +4,24 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { SessionRole } from "@prisma/client";
 import { db } from "@/lib/db";
+import { issueAdminSession } from "@/lib/auth-credentials";
 
 const names = { ADMIN: "ft_admin", COLLABORATOR: "ft_collaborator" } as const;
 const duration = 60 * 60 * 8;
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
-export async function createSession(role: SessionRole, ownerId: string) {
+export async function createSession(role: SessionRole, ownerId: string, credentialVersion?: number) {
   const jar = await cookies();
   const previous = jar.get(names[role])?.value;
   const token = randomBytes(32).toString("hex");
-  await db.$transaction(async (tx) => {
+  if (role === "ADMIN") {
+    if (credentialVersion === undefined) throw new Error("Credenciais administrativas ausentes.");
+    await issueAdminSession(db, { ownerId, credentialVersion, tokenHash: digest(token), previousTokenHash: previous ? digest(previous) : undefined, expiresAt: new Date(Date.now() + duration * 1000) });
+  } else await db.$transaction(async (tx) => {
     if (previous) await tx.session.deleteMany({ where: { tokenHash: digest(previous), role } });
     await tx.session.create({ data: {
       tokenHash: digest(token), role,
-      ...(role === "ADMIN" ? { adminId: ownerId } : { collaboratorId: ownerId }),
+      collaboratorId: ownerId,
       expiresAt: new Date(Date.now() + duration * 1000),
     } });
   });

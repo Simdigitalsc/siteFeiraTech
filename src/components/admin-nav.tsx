@@ -6,6 +6,7 @@ const items = [
   ["/admin", "Dashboard", LayoutDashboard], ["/admin/produtos", "Produtos", Package],
   ["/admin/dashboard-vendas", "Dashboard de Vendas", LayoutDashboard], ["/admin/relatorios", "Relatórios", ReceiptText],
   ["/admin/colaboradores", "Colaboradores", Users], ["/admin/pessoas-autorizadas", "Pessoas autorizadas", UserRoundCheck],
+  ["/admin/administradores", "Administradores", Users],
   ["/admin/solicitacoes", "Solicitações", ReceiptText],
   ["/admin/vendas", "Vendas", ReceiptText], ["/admin/configuracoes", "Configurações", Settings],
 ] as const;

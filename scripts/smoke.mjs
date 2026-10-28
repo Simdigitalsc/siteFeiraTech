@@ -32,6 +32,12 @@ try {
     assert.equal(new URL(response.headers.get("location"), base).pathname, "/admin/login");
     console.info(`OK protegido ${path} → login admin`);
   }
+  for (const path of ["/admin/administradores", "/admin/administradores/novo", "/admin/administradores/qualquer-id", "/admin/administradores/qualquer-id/editar", "/admin/administradores/qualquer-id/senha", "/admin/perfil", "/admin/perfil/senha"]) {
+    const response = await fetch(`${base}${path}`, { redirect: "manual" });
+    assert.equal(response.status, 307, path);
+    assert.equal(new URL(response.headers.get("location"), base).pathname, "/admin/login");
+    console.info(`OK administradores protegido ${path}`);
+  }
   const cart = await fetch(`${base}/carrinho`, { redirect: "manual" });
   assert.equal((await fetch(`${base}/documentos/documento-inexistente`, { redirect: "manual" })).status, 404);
   assert.equal(cart.status, 307);

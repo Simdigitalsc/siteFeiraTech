@@ -401,6 +401,14 @@ td .row-actions { min-width: 220px; font-size: 11px; white-space: normal; }
 .detail-image-frame { position:relative;aspect-ratio:8 / 5;margin-bottom:15px;overflow:hidden;border-radius:18px;background:var(--surface); }
 .detail-image-frame img { object-fit:contain;margin:0; }
 .table-photo { width:64px;height:48px; }
+.account-form { max-width:650px; }
+.admin-account-menu { position:relative; }
+.admin-account-menu summary { cursor:pointer;list-style:none;border-radius:50%; }
+.admin-account-menu summary::-webkit-details-marker { display:none; }
+.admin-account-menu summary:focus-visible { outline:3px solid var(--brand-focus);outline-offset:3px; }
+.admin-account-menu nav { position:absolute;right:0;top:calc(100% + 10px);z-index:30;width:190px;padding:8px;background:var(--brand-white);border:1px solid var(--brand-border);border-radius:10px;box-shadow:0 8px 24px var(--brand-shadow); }
+.admin-account-menu nav a,.admin-account-menu nav button { display:block;text-align:left;width:100%;padding:10px;border:0;background:transparent;color:var(--brand-dark);border-radius:6px; }
+.admin-account-menu nav a:hover,.admin-account-menu nav button:hover { background:var(--brand-soft); }
 @media(min-width:801px){.admin-sidebar{overflow-y:auto;}.admin-nav{flex-shrink:0;}}
 @media(max-width:800px){.admin-sidebar .brand{flex-wrap:nowrap;}.admin-sidebar .brand-logo{width:90px;}}
 @media(max-width:480px){.brand-logo{width:88px;}.brand{gap:8px;}.brand strong{font-size:14px;}.brand small{font-size:7px;letter-spacing:.12em;}.admin-sidebar .brand-logo{width:80px;}.header-inner .brand{max-width:100%;}}
