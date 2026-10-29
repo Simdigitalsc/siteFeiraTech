@@ -74,7 +74,7 @@ O [schema Prisma completo](prisma/schema.prisma) é a referência integral das e
 
 A melhoria de gestão administrativa acrescenta `AdminAuditEvent` e `Admin.credentialVersion` na migration `202610280009_admin_management`. Rotas, segurança, testes e roteiro manual estão em [docs/ADMINISTRADORES.md](docs/ADMINISTRADORES.md). O comando `npm.cmd run test:admin-native` valida serviço, concorrência e HTTP em PostgreSQL real, com schema temporário e build atual. A publicação da release `7c77c03` está registrada em [docs/DEPLOY_ADMINISTRADORES.md](docs/DEPLOY_ADMINISTRADORES.md).
 
-A correção da edição de configurações está em [docs/CONFIGURACOES.md](docs/CONFIGURACOES.md). `npm.cmd run test:settings-native` valida campos, permissões, feira ativa/inativa e salvamento HTTP no PostgreSQL real, sem alterar os dados do schema público. Não exige migration e ainda não foi publicada no servidor.
+A correção da edição de configurações está em [docs/CONFIGURACOES.md](docs/CONFIGURACOES.md). `npm.cmd run test:settings-native` valida campos, permissões, feira ativa/inativa e salvamento HTTP no PostgreSQL real, sem alterar os dados do schema público. Essa correção e a senha administrativa com mínimo de oito caracteres foram publicadas na release `317dc30`, sem migration nova; ver [docs/DEPLOY_CONFIGURACOES_SENHAS.md](docs/DEPLOY_CONFIGURACOES_SENHAS.md).
 
 ## Modelagem e regras importantes
 

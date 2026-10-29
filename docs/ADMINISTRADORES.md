@@ -2,7 +2,7 @@
 
 Implementação de 28/10/2026. Escopo: acesso administrativo, perfil e senhas. Nenhuma regra de produto, carrinho, solicitação, estoque, venda, financeiro, relatório ou documento foi alterada.
 
-Atualização de 29/10/2026: o mínimo administrativo foi reduzido para 8 caracteres na criação, confirmação, troca própria e redefinição. O máximo continua 128. Essa atualização da política ainda não foi publicada no servidor; a publicação descrita ao final corresponde à release anterior.
+Atualização de 29/10/2026: o mínimo administrativo foi reduzido para 8 caracteres na criação, confirmação, troca própria e redefinição. O máximo continua 128. Essa atualização foi publicada na release `317dc30`, conforme [DEPLOY_CONFIGURACOES_SENHAS.md](DEPLOY_CONFIGURACOES_SENHAS.md). A publicação inicial descrita ao final corresponde à release anterior.
 
 Na atualização da política, lint, typecheck, build, 98 testes da suíte principal e três testes de integração HTTP passaram. Os testes exercitam criação/troca/redefinição com exatamente oito caracteres, limites 7/8/128/129 e atributos HTML/texto de ajuda. A política dos colaboradores continua com mínimo de 12; hash, autenticação e revogação de sessões permanecem inalterados.
 

@@ -55,4 +55,4 @@ O teste nativo requer build atual e `DATABASE_URL` com acesso ao PostgreSQL e pe
 5. Reative e salve; um novo pedido deve voltar a ser permitido, sem baixa de estoque.
 6. Tente acessar/salvar sem sessão administrativa ou com sessão de colaborador; deve ser recusado.
 
-Esta correção foi validada localmente e no PostgreSQL real de teste. **Não foi publicada automaticamente no servidor.** Não houve alteração de `.env`, dados reais de produção ou regras dos demais módulos.
+Esta correção foi validada localmente e no PostgreSQL real de teste e publicada, após autorização, em 29/10/2026 na release `317dc30`. Não houve alteração de `.env`, valores existentes das configurações ou regras dos demais módulos. Backup e verificações estão em [DEPLOY_CONFIGURACOES_SENHAS.md](DEPLOY_CONFIGURACOES_SENHAS.md).
