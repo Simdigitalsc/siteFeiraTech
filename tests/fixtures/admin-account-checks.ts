@@ -6,7 +6,7 @@ import { AdminAccountService } from "../../src/lib/admin-account-service";
 import { authenticateCredentials, issueAdminSession } from "../../src/lib/auth-credentials";
 import { hashPassword, verifyPassword } from "../../src/lib/password";
 
-const original = "Senha-exclusiva-testes-2026!", changed = "Outra-senha-exclusiva-2026!";
+const original = "Inicio8!", changed = "Trocar8!";
 export async function checkAdminAccounts(t: TestContext, db: PrismaClient, nativeUrl?: string) {
   let sequence = 0;
   const identity = async (id: string) => {

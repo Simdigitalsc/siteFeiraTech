@@ -1,8 +1,10 @@
 import { z } from "zod";
-import { emailSchema, passwordSchema } from "./validation";
+import { emailSchema } from "./validation";
+import { ADMIN_PASSWORD_MIN_LENGTH, ADMIN_PASSWORD_MAX_LENGTH } from "./admin-password-policy";
 
 const name = z.string().trim().min(5, "Informe o nome completo, com pelo menos 5 caracteres.").max(150);
-const confirmation = { password: passwordSchema, confirmPassword: z.string().max(128) };
+export const adminPasswordSchema = z.string().min(ADMIN_PASSWORD_MIN_LENGTH, "Use pelo menos 8 caracteres na senha.").max(ADMIN_PASSWORD_MAX_LENGTH);
+const confirmation = { password: adminPasswordSchema, confirmPassword: adminPasswordSchema };
 const same = (data: { password: string; confirmPassword: string }) => data.password === data.confirmPassword;
 const mismatch = { message: "A confirmação da senha não confere.", path: ["confirmPassword"] };
 export const accountCreateSchema = z.object({ name, email: emailSchema, active: z.boolean(), ...confirmation }).strict().refine(same, mismatch);

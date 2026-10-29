@@ -1,13 +1,14 @@
 "use client";
 import { useActionState } from "react";
 import { saveAdminAccount, setAdminAccountActive, resetAdminAccountPassword, saveAdminProfile, changeAdminOwnPassword, type AccountState } from "@/app/actions/admin-accounts";
+import { ADMIN_PASSWORD_MIN_LENGTH, ADMIN_PASSWORD_MAX_LENGTH, ADMIN_PASSWORD_HELP } from "@/lib/admin-password-policy";
 
 type Account = { id: string; name: string; email: string; active: boolean; version: string };
 function Feedback({ state }: { state: AccountState }) {
   return <>{state.error && <p className="notice notice-error" role="alert">{state.error}</p>}{state.success && <p className="notice notice-success" role="status">{state.success}</p>}</>;
 }
 function PasswordFields({ current = false, initial = false }: { current?: boolean; initial?: boolean }) {
-  return <>{current && <label>Senha atual *<input type="password" name="currentPassword" autoComplete="current-password" required maxLength={128} /></label>}<label>{initial ? "Senha inicial" : "Nova senha"} *<input type="password" name="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label><label>Confirmar {initial ? "senha" : "nova senha"} *<input type="password" name="confirmPassword" autoComplete="new-password" minLength={12} maxLength={128} required /></label><p className="field-help">Use uma senha exclusiva de 12 a 128 caracteres.</p></>;
+  return <>{current && <label>Senha atual *<input type="password" name="currentPassword" autoComplete="current-password" required maxLength={128} /></label>}<label>{initial ? "Senha inicial" : "Nova senha"} *<input type="password" name="password" autoComplete="new-password" minLength={ADMIN_PASSWORD_MIN_LENGTH} maxLength={ADMIN_PASSWORD_MAX_LENGTH} required /></label><label>Confirmar {initial ? "senha" : "nova senha"} *<input type="password" name="confirmPassword" autoComplete="new-password" minLength={ADMIN_PASSWORD_MIN_LENGTH} maxLength={ADMIN_PASSWORD_MAX_LENGTH} required /></label><p className="field-help">{ADMIN_PASSWORD_HELP}</p></>;
 }
 export function AdminAccountForm({ initial, self = false }: { initial?: Account; self?: boolean }) {
   const [state, action, pending] = useActionState(saveAdminAccount, {});

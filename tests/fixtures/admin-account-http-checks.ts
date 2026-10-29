@@ -3,7 +3,7 @@ import type { PrismaClient } from "@prisma/client";
 import { verifyPassword } from "../../src/lib/password";
 
 export async function checkAdminAccountHttp(db: PrismaClient, base: string, adminId: string, cookie: string, collaboratorCookie: string) {
-  const initial = "Inicial-HTTP-testes-2026!", changed = "Alterada-HTTP-testes-2026!", reset = "Redefinida-HTTP-testes-2026!";
+  const initial = "Inicio8!", changed = "Trocar8!", reset = "Resetar!";
   const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
   async function post(path: string, selector: string, values: Record<string, string>, readCookie = cookie, postCookie = readCookie) {
     const page = await fetch(base + path, { headers: { Cookie: readCookie }, redirect: "manual" }); assert.equal(page.status, 200, path);
@@ -33,6 +33,13 @@ export async function checkAdminAccountHttp(db: PrismaClient, base: string, admi
   for (const path of paths) {
     const response = await fetch(base + path, { headers: { Cookie: cookie }, redirect: "manual" }); assert.equal(response.status, 200, path);
     const html = await response.text();
+    if (path.endsWith("/novo") || path.endsWith("/senha")) {
+      for (const name of ["password", "confirmPassword"]) {
+        const field = (html.match(/<input\b[^>]*>/g) ?? []).find(tag => tag.includes(`name="${name}"`));
+        assert.ok(field && /minLength="8"/i.test(field) && /maxLength="128"/i.test(field), `${path}: limites HTML de ${name}`);
+      }
+      assert.ok(html.includes("Use uma senha exclusiva de 8 a 128 caracteres."));
+    }
     for (const secret of ["passwordHash", "credentialVersion", "scrypt-v1$", initial]) assert.ok(!html.includes(secret), `${path} não pode expor ${secret}`);
     for (const c of ["", collaboratorCookie]) assert.equal((await fetch(base + path, { headers: { Cookie: c }, redirect: "manual" })).status, 307);
   }

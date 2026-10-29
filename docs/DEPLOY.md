@@ -101,7 +101,7 @@ Não usar o seed demonstrativo. O operador pode criar a primeira conta com os me
 ```bash
 read -r -p 'Nome do administrador: ' BOOTSTRAP_NAME
 read -r -p 'E-mail do administrador: ' BOOTSTRAP_EMAIL
-read -r -s -p 'Senha exclusiva (12 a 128 caracteres): ' BOOTSTRAP_PASSWORD
+read -r -s -p 'Senha exclusiva (8 a 128 caracteres): ' BOOTSTRAP_PASSWORD
 printf '\n'
 export BOOTSTRAP_NAME BOOTSTRAP_EMAIL BOOTSTRAP_PASSWORD
 docker compose --env-file .env.production -f compose.production.yml run --rm --no-deps \
@@ -109,7 +109,8 @@ docker compose --env-file .env.production -f compose.production.yml run --rm --n
   migrate node node_modules/tsx/dist/cli.mjs -e '
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "./src/lib/password";
-import { emailSchema, passwordSchema } from "./src/lib/validation";
+import { emailSchema } from "./src/lib/validation";
+import { adminPasswordSchema } from "./src/lib/admin-account-validation";
 async function main() {
   const db = new PrismaClient();
   try {
@@ -117,7 +118,7 @@ async function main() {
     const name = (process.env.BOOTSTRAP_NAME || "").trim();
     if (name.length < 2 || name.length > 150) throw new Error("Nome inválido.");
     const email = emailSchema.parse(process.env.BOOTSTRAP_EMAIL);
-    const password = passwordSchema.parse(process.env.BOOTSTRAP_PASSWORD);
+    const password = adminPasswordSchema.parse(process.env.BOOTSTRAP_PASSWORD);
     await db.admin.create({ data: { name, email, passwordHash: await hashPassword(password), active: true } });
     console.info("Administrador criado.");
   } finally { await db.$disconnect(); }

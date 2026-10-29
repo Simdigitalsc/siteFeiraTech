@@ -2,6 +2,10 @@
 
 Implementação de 28/10/2026. Escopo: acesso administrativo, perfil e senhas. Nenhuma regra de produto, carrinho, solicitação, estoque, venda, financeiro, relatório ou documento foi alterada.
 
+Atualização de 29/10/2026: o mínimo administrativo foi reduzido para 8 caracteres na criação, confirmação, troca própria e redefinição. O máximo continua 128. Essa atualização da política ainda não foi publicada no servidor; a publicação descrita ao final corresponde à release anterior.
+
+Na atualização da política, lint, typecheck, build, 98 testes da suíte principal e três testes de integração HTTP passaram. Os testes exercitam criação/troca/redefinição com exatamente oito caracteres, limites 7/8/128/129 e atributos HTML/texto de ajuda. A política dos colaboradores continua com mínimo de 12; hash, autenticação e revogação de sessões permanecem inalterados.
+
 ## Rotas e comportamento
 
 | Rota | Função |
@@ -30,7 +34,7 @@ Eventos e alterações de conta são gravados na mesma transação. Metadata gua
 ## Segurança
 
 - Cada Server Action autentica antes de operar; o serviço revalida conta ativa, papel ADMIN, sessão existente e validade dentro da transação de gravação. Colaborador não acessa as rotas nem cria administradores.
-- Schemas Zod estritos e atribuição explícita dos campos. E-mail normalizado com trim/lowercase, formato e unicidade validados; senha de 12 a 128 caracteres com scrypt e salt aleatório, reaproveitando a política existente.
+- Schemas Zod estritos e atribuição explícita dos campos. E-mail normalizado com trim/lowercase, formato e unicidade validados; senha administrativa de 8 a 128 caracteres com scrypt e salt aleatório. Política ajustada em 29/10/2026, compartilhada entre Zod e HTML; colaboradores mantêm o mínimo anterior. Hash, autenticação e revogação não foram alterados.
 - Listas, detalhes e retornos usam seleção explícita sem passwordHash ou credentialVersion. Senhas nunca ficam em metadata ou mensagens de erro.
 - Perfil altera apenas nome. O próprio e-mail não pode ser alterado também pelo CRUD geral. Mudança de e-mail de outro admin é validada e encerra suas sessões; não foi implementada verificação de posse de caixa postal por e-mail.
 - Redefinição de outro administrador encerra todas as sessões dele. Não é possível usar esse fluxo para redefinir a própria senha sem informar a senha atual.
