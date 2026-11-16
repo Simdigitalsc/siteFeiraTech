@@ -1,5 +1,9 @@
 # Deploy temporário por HTTP/IP
 
+> **Situação atual — 12/11/2026:** acesso público reaberto por autorização do responsável em **http://45.235.54.130:3001**. Usar `compose.production.yml` + `compose.ip.yml`. O túnel deixou de ser necessário. O período privado de 09/11 a 12/11 está registrado em [ACESSO_PRIVADO.md](ACESSO_PRIVADO.md).
+
+Na reabertura, foi preservada a imagem `317dc30`, o mesmo container PostgreSQL e os volumes existentes. Somente o app foi recriado com `--no-deps --no-build`; nenhuma migration, seed, senha ou regra de negócio foi alterada. `.env.production` foi copiado para `.env.before-public-20261112-*` antes da mudança de `APP_URL`. As rotas `/`, `/admin/login`, `/entrar` e `/cadastro` responderam 200 externamente; `/admin/produtos` sem autenticação respondeu 307. Não foi realizado login com a senha real nesta operação. HTTP/IP ainda usa `SESSION_COOKIE_SECURE=false`; domínio e HTTPS continuam pendentes.
+
 28/10/2026. Endereço solicitado: **http://45.235.54.130:3001**. Este modo substitui o acesso por túnel. Não usa Dev Tunnel, domínio, certificado ou proxy público novo. A aplicação continua em produção Docker na porta interna 3000.
 
 ## Configuração aplicada

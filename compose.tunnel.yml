@@ -4,6 +4,8 @@ services:
   app:
     environment:
       APP_URL: http://localhost:3140
+      # HTTP via túnel SSH criptografado; não depender da exceção Secure de localhost.
+      SESSION_COOKIE_SECURE: "false"
     ports:
       - "127.0.0.1:3140:3000"
   proxy:

@@ -60,9 +60,9 @@ O Compose monta `DATABASE_URL` usando o host interno `db:5432`. A senha hexadeci
 
 ### Alternativa temporária sem domínio: túnel SSH
 
-O arquivo `compose.tunnel.yml` complementa **somente** o Compose de produção. Desativa o proxy por perfil e publica o app exclusivamente em `127.0.0.1:3140` no servidor. Mantém `SESSION_COOKIE_SECURE=true` e define `APP_URL=http://localhost:3140`. Não abrir essa porta no firewall ou no roteador e não vincular a `0.0.0.0`.
+O arquivo `compose.tunnel.yml` complementa **somente** o Compose de produção. Desativa o proxy por perfil e publica o app exclusivamente em `127.0.0.1:3140` no servidor. Define `SESSION_COOKIE_SECURE=false` para o HTTP local e `APP_URL=http://localhost:3140`. Não abrir essa porta no firewall ou no roteador e não vincular a `0.0.0.0`.
 
-O navegador acessa o loopback local e o trecho até o servidor é cifrado por SSH. Chromium/Chrome/Edge permitem cookies Secure na exceção de localhost; Safari pode não aceitar essa exceção. Não desabilitar cookies seguros para contornar isso. Referência: [cookies e localhost, MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies).
+O navegador acessa o loopback local e o trecho até o servidor é cifrado por SSH. O cookie continua HttpOnly e SameSite=Lax. Ao migrar para domínio com HTTPS, usar `SESSION_COOKIE_SECURE=true`. A operação privada atual está registrada em [ACESSO_PRIVADO.md](ACESSO_PRIVADO.md).
 
 Nesse modo, configurar `APP_DOMAIN=localhost`, `APP_URL=http://localhost:3140` e um `ACME_EMAIL` operacional no arquivo protegido; o proxy não será iniciado nem solicitará certificado. Depois de preencher os demais valores de ambiente:
 
