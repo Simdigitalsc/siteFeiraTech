@@ -1,6 +1,6 @@
 # Conversão do pedido inteiro e termo compartilhado
 
-Implementação de 16/11/2026. A estrutura de produtos, solicitações, unidades físicas, vendas por unidade e financeiro foi preservada. Esta alteração está no código local; não foi publicada na aplicação de produção.
+Implementação e publicação de 16/11/2026, release `dabb41a`. A estrutura de produtos, solicitações, unidades físicas, vendas por unidade e financeiro foi preservada. A melhoria está disponível em produção; ver [DEPLOY_CONVERSAO_PEDIDO.md](DEPLOY_CONVERSAO_PEDIDO.md).
 
 ## Fluxo
 
@@ -46,7 +46,7 @@ Rotas novas:
 
 Validações automatizadas: Prisma validate, lint, typecheck, build, testes de domínio/integridade/PDF, integração HTTP e smoke. Teste nativo: `npm.cmd run test:orders-native`, com `DATABASE_URL` PostgreSQL real e permissão para criar schema temporário. O teste cria e remove somente um schema `ordercheck_<uuid>`; não usa fixtures no schema público.
 
-O PostgreSQL local em localhost:5432 não estava disponível nesta sessão. Para validar sem alterar produção, foi utilizado PostgreSQL 17.11 nativo em container descartável, isolado do banco da aplicação e acessível por túnel SSH somente em loopback. A migration foi aplicada no schema descartável; a aplicação de produção não foi migrada nem reiniciada.
+O PostgreSQL local em localhost:5432 não estava disponível durante o desenvolvimento. Para validar sem alterar produção, foi utilizado PostgreSQL 17.11 nativo em container descartável, isolado do banco da aplicação e acessível por túnel SSH somente em loopback. Nessa validação inicial, a migration foi aplicada somente no schema descartável. Posteriormente, o deploy autorizado aplicou a migration em produção com backup e verificação de preservação, conforme o relatório de publicação.
 
 O PDF de QA usa dados fictícios e foi renderizado em quatro páginas A4 para inspeção de todos os equipamentos, total de R$ 534, parcelas de R$ 178, timbrado, paginação e três assinaturas. Não representa documento comercial válido.
 
@@ -68,4 +68,4 @@ O PDF de QA usa dados fictícios e foi renderizado em quatro páginas A4 para in
 
 O teste nativo identificou conflito de serialização em `$queryRaw` como Prisma P2010/SQLSTATE 40001, além do P2034. O tratamento foi corrigido e a concorrência foi revalidada com sucesso. Houve também bloqueio temporário do DLL do Prisma ao tentar gerar o client enquanto os testes o utilizavam; o build foi reexecutado após os testes e passou.
 
-Os schemas temporários foram removidos pelos testes. O container PostgreSQL descartável, seu volume anônimo, o túnel e os arquivos de segredo temporário foram removidos ao concluir. Os containers de produção continuaram saudáveis. Não houve deploy, migration no banco de produção ou teste de vendas com dados reais.
+Os schemas temporários foram removidos pelos testes. O container PostgreSQL descartável, seu volume anônimo, o túnel e os arquivos de segredo temporário foram removidos ao concluir o desenvolvimento. Os containers de produção continuaram saudáveis. As vendas de teste permaneceram isoladas; a publicação posterior não criou vendas fictícias na produção.

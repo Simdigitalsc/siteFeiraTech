@@ -263,4 +263,4 @@ Consulte [docs/IDENTIDADE_VISUAL.md](docs/IDENTIDADE_VISUAL.md) para paleta, tok
 A preparação para servidor Linux está em [docs/DEPLOY.md](docs/DEPLOY.md), com `.env.production.example`, `compose.production.yml` independente e `deploy/Caddyfile`. Inclui PostgreSQL privado, migrations antes do app, volumes de banco/documentos/imagens, HTTPS, cookies seguros e healthchecks. Nenhum deploy foi executado nesta etapa.
 
 
-A conversão do pedido inteiro com termo compartilhado está descrita em [docs/CONVERSAO_PEDIDO.md](docs/CONVERSAO_PEDIDO.md). Preserva vendas e snapshots individuais, com um pagamento global e um PDF por pedido. Validação PostgreSQL nativa: `npm.cmd run test:orders-native`. Ainda não publicada em produção.
+A conversão do pedido inteiro com termo compartilhado está descrita em [docs/CONVERSAO_PEDIDO.md](docs/CONVERSAO_PEDIDO.md). Preserva vendas e snapshots individuais, com um pagamento global e um PDF por pedido. Validação PostgreSQL nativa: `npm.cmd run test:orders-native`. Publicada em 16/11/2026 na release `dabb41a`; ver [docs/DEPLOY_CONVERSAO_PEDIDO.md](docs/DEPLOY_CONVERSAO_PEDIDO.md).
