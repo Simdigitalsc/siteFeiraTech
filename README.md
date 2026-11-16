@@ -76,6 +76,8 @@ A melhoria de gestão administrativa acrescenta `AdminAuditEvent` e `Admin.crede
 
 A correção da edição de configurações está em [docs/CONFIGURACOES.md](docs/CONFIGURACOES.md). `npm.cmd run test:settings-native` valida campos, permissões, feira ativa/inativa e salvamento HTTP no PostgreSQL real, sem alterar os dados do schema público. Essa correção e a senha administrativa com mínimo de oito caracteres foram publicadas na release `317dc30`, sem migration nova; ver [docs/DEPLOY_CONFIGURACOES_SENHAS.md](docs/DEPLOY_CONFIGURACOES_SENHAS.md).
 
+**Produção pública desde 12/11/2026:** acesso reaberto por autorização do responsável em http://45.235.54.130:3001. Operar com `compose.production.yml` + `compose.ip.yml`, conforme [docs/DEPLOY_IP.md](docs/DEPLOY_IP.md). O histórico do período privado está em [docs/ACESSO_PRIVADO.md](docs/ACESSO_PRIVADO.md).
+
 ## Modelagem e regras importantes
 
 - `Product` descreve o modelo comercial; preço é `Decimal(12,2)`. Não existe campo manual de estoque. `EquipmentUnit` tem série e patrimônio opcionais, únicos quando preenchidos, e exige pelo menos um deles. A validação Zod normaliza texto vazio/espaços para `null`; uma constraint PostgreSQL também impede INSERT/UPDATE sem identificação ou com identificadores em branco. Cada unidade mantém conservação, acessórios, funcionamento, defeitos e status próprios. Apenas o admin consulta os identificadores. O público recebe um aviso sobre equipamentos usados e particularidades por unidade, sem defeitos genéricos inventados.
@@ -259,3 +261,6 @@ O primeiro comando verifica recebimento/reversão/auditoria no banco local e rev
 Consulte [docs/IDENTIDADE_VISUAL.md](docs/IDENTIDADE_VISUAL.md) para paleta, tokens, contrastes, ajustes de imagens e limites da revisão visual. A fonte da paleta é `src/theme/palette.json`; após modificá-la, execute `node scripts/sync-theme.mjs` e `node scripts/check-theme.mjs`.
 
 A preparação para servidor Linux está em [docs/DEPLOY.md](docs/DEPLOY.md), com `.env.production.example`, `compose.production.yml` independente e `deploy/Caddyfile`. Inclui PostgreSQL privado, migrations antes do app, volumes de banco/documentos/imagens, HTTPS, cookies seguros e healthchecks. Nenhum deploy foi executado nesta etapa.
+
+
+A conversão do pedido inteiro com termo compartilhado está descrita em [docs/CONVERSAO_PEDIDO.md](docs/CONVERSAO_PEDIDO.md). Preserva vendas e snapshots individuais, com um pagamento global e um PDF por pedido. Validação PostgreSQL nativa: `npm.cmd run test:orders-native`. Ainda não publicada em produção.

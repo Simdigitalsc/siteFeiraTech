@@ -81,6 +81,7 @@ model Admin {
   active       Boolean   @default(true)
   sessions     Session[]
   conversions  SaleConversion[]
+  saleOrders SaleOrder[]
   receiptEvents PaymentReceiptEvent[]
   auditActions AdminAuditEvent[] @relation("AdminAuditActor")
   auditTargets AdminAuditEvent[] @relation("AdminAuditTarget")
@@ -195,6 +196,7 @@ model PurchaseRequest {
   collaborator   Collaborator          @relation(fields: [collaboratorId], references: [id], onDelete: Restrict)
   status         RequestStatus         @default(PENDING)
   items          PurchaseRequestItem[]
+  saleOrders     SaleOrder[]
   completedAt    DateTime?
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
@@ -268,6 +270,8 @@ model Sale {
   requestUnitIndex     Int?
   conversionId         String?
   conversion           SaleConversion?   @relation(fields: [conversionId], references: [id], onDelete: Restrict)
+  orderId              String?
+  order                SaleOrder?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
   collaboratorId       String
   collaborator         Collaborator      @relation(fields: [collaboratorId], references: [id], onDelete: Restrict)
   equipmentUnitId      String
@@ -298,6 +302,28 @@ model Sale {
   @@index([equipmentUnitId, status])
   @@unique([requestItemId, requestUnitIndex])
   @@index([conversionId])
+  @@index([orderId])
+}
+
+// Conferência do pedido inteiro. Após confirmar, cabeçalho, itens e pagamento são imutáveis.
+// Sale e SaleSnapshot continuam individuais por unidade, preservando o financeiro existente.
+model SaleOrder {
+  id          String @id @default(uuid())
+  requestId   String
+  request     PurchaseRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  adminId     String
+  admin       Admin @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  input       Json
+  sourceHash  String @db.VarChar(64)
+  snapshot    Json?
+  expiresAt   DateTime
+  confirmedAt DateTime?
+  createdAt   DateTime @default(now())
+  sales       Sale[]
+  documents   SaleDocument[]
+
+  @@index([requestId])
+  @@index([expiresAt])
 }
 
 // Metadados financeiros separados: não reescrevem SaleSnapshot nem o termo.
@@ -391,6 +417,8 @@ model SaleDocument {
   id         String       @id @default(cuid())
   saleId     String
   sale       Sale         @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  orderId    String?
+  order      SaleOrder?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
   type       DocumentType
   storageKey String       @unique
   fileName   String
@@ -400,6 +428,7 @@ model SaleDocument {
   createdAt  DateTime     @default(now())
 
   @@index([saleId, type])
+  @@index([orderId, type])
 }
 
 model Settings {

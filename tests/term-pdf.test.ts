@@ -39,3 +39,28 @@ test("PDF A4 conserva cláusulas originais, campos brasileiros, paginação e te
   }
   await assert.rejects(renderer.render({ ...snapshot, termTemplateHash: "0".repeat(64) }, 123), /modelo/);
 });
+
+test("um único termo lista todos os equipamentos, total global, parcelas e três assinaturas", async () => {
+  Object.assign(globalThis, { DOMMatrix, ImageData, Path2D });
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const renderer = new PurchaseTermRenderer(), fixture = termFixture(await renderer.fingerprint());
+  const items = ["70", "64", "400"].map((value, index) => ({ ...fixture, equipmentName: `EQUIPAMENTO-DO-PEDIDO-${index + 1}`, equipmentAssetNumber: `PATRIMONIO-PEDIDO-${index + 1}`, equipmentSerial: null, totalValue: new Prisma.Decimal(value), equipmentDefects: `Defeito individual ${index + 1}` }));
+  const header = { ...fixture, totalValue: new Prisma.Decimal("534"), installmentBalance: new Prisma.Decimal("534"), installmentCount: 3, installmentValue: new Prisma.Decimal("178"), lastInstallmentValue: new Prisma.Decimal("178") };
+  const bytes = await renderer.render(header, 456, items), task = getDocument({ data: new Uint8Array(bytes), useSystemFonts: false }), pdf = await task.promise;
+  try {
+    let text = "";
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i), content = await page.getTextContent();
+      const pageText = content.items.map(item => "str" in item ? item.str : "").join(" ");
+      assert.ok(pageText.includes(`Página ${i} de ${pdf.numPages}`));
+      text += pageText + " ";
+    }
+    text = text.replace(/\s+/g, " ");
+    for (let i = 1; i <= 3; i++) for (const label of [`EQUIPAMENTO-DO-PEDIDO-${i}`, `PATRIMONIO-PEDIDO-${i}`, `Defeito individual ${i}`]) assert.ok(text.includes(label), label);
+    assert.ok(text.includes("534,00")); assert.ok(text.includes("178,00"));
+    assert.equal((text.match(/Assinatura:/g) ?? []).length, 3);
+    assert.ok(!/TESTEMUNHA [12]/.test(text));
+    const source: string[] = JSON.parse(await readFile("assets/term/source-paragraphs.json", "utf8"));
+    for (const clause of source.filter(line => line.length > 130 && !line.includes("____"))) assert.ok(text.includes(clause.replace(/\s+/g, " ").trim()), clause.slice(0,60));
+  } finally { await task.destroy(); }
+});

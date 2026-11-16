@@ -26,7 +26,7 @@ try {
     if (path === "/") assert.ok(html.includes("nova oportunidade."));
     console.info(`OK público ${path} → 200`);
   }
-  for (const path of ["/admin", "/admin/produtos", "/admin/colaboradores", "/admin/pessoas-autorizadas", "/admin/vendas", "/admin/configuracoes", "/admin/colaboradores/qualquer-id", "/admin/solicitacoes", "/admin/dashboard-vendas", "/admin/relatorios", "/admin/relatorios/exportar?format=pdf"]) {
+  for (const path of ["/admin", "/admin/produtos", "/admin/colaboradores", "/admin/pessoas-autorizadas", "/admin/vendas", "/admin/configuracoes", "/admin/colaboradores/qualquer-id", "/admin/solicitacoes", "/admin/dashboard-vendas", "/admin/relatorios", "/admin/relatorios/exportar?format=pdf", "/admin/solicitacoes/qualquer-id/converter", "/admin/vendas/conferencia-pedido/qualquer-id"]) {
     const response = await fetch(`${base}${path}`, { redirect: "manual" });
     assert.equal(response.status, 307, path);
     assert.equal(new URL(response.headers.get("location"), base).pathname, "/admin/login");

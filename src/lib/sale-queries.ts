@@ -2,7 +2,13 @@ import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { type DocumentStorage } from "./document-storage";
 
-const includeSale = { snapshot: true, documents: { select: { id: true, fileName: true, type: true, createdAt: true } }, requestItem: { select: { request: { select: { number: true } } } } } satisfies Prisma.SaleInclude;
+const documentSelect = { id: true, fileName: true, type: true, createdAt: true } as const;
+const includeSale = { snapshot: true, documents: { select: documentSelect }, order: { select: { snapshot: true, documents: { select: documentSelect } } }, requestItem: { select: { request: { select: { number: true } } } } } satisfies Prisma.SaleInclude;
+export function withOrderDocuments<T extends { documents: { id: string }[]; order: { documents: { id: string }[] } | null }>(sale: T): T {
+  const documents = [...sale.documents];
+  for (const document of sale.order?.documents ?? []) if (!documents.some(existing => existing.id === document.id)) documents.push(document);
+  return { ...sale, documents };
+}
 export class SaleQueries {
   constructor(private readonly db: PrismaClient, private readonly authorize: () => Promise<unknown>) {}
   async list(filters: { q?: string; collaborator?: string; product?: string; date?: string; method?: string; page?: number }) {
@@ -21,9 +27,9 @@ export class SaleQueries {
     };
     const count = await this.db.sale.count({ where }); const pages = Math.max(1, Math.ceil(count / 15)); const page = Math.min(Math.max(Number.isSafeInteger(filters.page) ? filters.page! : 1, 1), pages);
     const sales = await this.db.sale.findMany({ where, include: includeSale, orderBy: { number: "desc" }, skip: (page - 1) * 15, take: 15 });
-    return { sales, count, pages, page };
+    return { sales: sales.map(withOrderDocuments), count, pages, page };
   }
-  async detail(id: string) { await this.authorize(); return this.db.sale.findUnique({ where: { id }, include: includeSale }); }
+  async detail(id: string) { await this.authorize(); const sale = await this.db.sale.findUnique({ where: { id }, include: includeSale }); return sale ? withOrderDocuments(sale) : null; }
 }
 
 export type DocumentActor = { role: "ADMIN" | "COLLABORATOR"; ownerId: string };

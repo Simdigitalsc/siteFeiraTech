@@ -8,7 +8,7 @@ import { formatCpf, formatDate, paymentLabels, saleCode } from "./sale-validatio
 export type TermSnapshot = Omit<SaleSnapshot, "id" | "saleId" | "createdAt">;
 export interface TermRenderer {
   fingerprint(): Promise<string>;
-  render(snapshot: TermSnapshot, number: number): Promise<Buffer>;
+  render(snapshot: TermSnapshot, number: number, items?: TermSnapshot[]): Promise<Buffer>;
 }
 
 export class PurchaseTermRenderer implements TermRenderer {
@@ -19,10 +19,10 @@ export class PurchaseTermRenderer implements TermRenderer {
     const paragraphs: string[] = JSON.parse(source.toString("utf8"));
     const required = ["1. IDENTIFICAÇÃO DAS PARTES", "2. IDENTIFICAÇÃO DO EQUIPAMENTO", "3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO", "4. CONDIÇÕES DE PAGAMENTO", "5. DESLIGAMENTO DO(A) COLABORADOR(A)", "6. ENTREGA E TRANSFERÊNCIA DO EQUIPAMENTO", "7. DISPOSIÇÕES GERAIS", "ASSINATURAS"];
     if (!required.every((heading) => paragraphs.includes(heading))) throw new Error("Modelo original do termo inválido ou incompleto.");
-    return { paragraphs, header, regular, bold, hash: createHash("sha256").update("purchase-term:v2:single-witness:last-installment").update(source).update(header).update(regular).update(bold).update(info).digest("hex") };
+    return { paragraphs, header, regular, bold, hash: createHash("sha256").update("purchase-term:v3:whole-order:single-witness").update(source).update(header).update(regular).update(bold).update(info).digest("hex") };
   }
   async fingerprint() { return (await this.assets()).hash; }
-  async render(snapshot: TermSnapshot, number: number) {
+  async render(snapshot: TermSnapshot, number: number, items?: TermSnapshot[]) {
     const assets = await this.assets();
     if (snapshot.termTemplateHash !== assets.hash) throw new Error("O modelo do termo mudou. Refaça a conferência antes de confirmar.");
     const doc = new PDFDocument({ size: "A4", autoFirstPage: false, bufferPages: true, margins: { top: 120, bottom: 115, left: 62, right: 62 }, info: { Title: `Termo de compra ${saleCode(number)}`, Author: snapshot.companyName, Subject: "Compra de equipamento usado" } });
@@ -38,16 +38,20 @@ export class PurchaseTermRenderer implements TermRenderer {
     const field = (label: string, value: string) => { room(35); paragraph(`${label}: ${value || "Não informado"}`); };
     const money = (value: { toString(): string }) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value));
     const sourceSection = (start: string, next: string) => assets.paragraphs.slice(assets.paragraphs.indexOf(start) + 1, assets.paragraphs.indexOf(next)).filter((line) => line && !line.includes("____"));
-    doc.font("Strong").fontSize(12).fillColor("#111111").text("TERMO INDIVIDUAL DE COMPRA DE EQUIPAMENTO USADO E AUTORIZAÇÃO DE DESCONTO EM FOLHA DE PAGAMENTO", { width, align: "center", lineGap: 3 });
+    doc.font("Strong").fontSize(12).fillColor("#111111").text(items ? "TERMO INDIVIDUAL DE COMPRA DE EQUIPAMENTOS USADOS E AUTORIZAÇÃO DE DESCONTO EM FOLHA DE PAGAMENTO" : "TERMO INDIVIDUAL DE COMPRA DE EQUIPAMENTO USADO E AUTORIZAÇÃO DE DESCONTO EM FOLHA DE PAGAMENTO", { width, align: "center", lineGap: 3 });
     doc.moveDown(.5); doc.font("Body").fontSize(9).text(saleCode(number), { align: "right" });
     heading("1. IDENTIFICAÇÃO DAS PARTES");
     field("EMPRESA", snapshot.companyName); if (snapshot.companyDocument) field("Documento da empresa", snapshot.companyDocument);
     field("COLABORADOR(A)", snapshot.collaboratorName); field("CPF", formatCpf(snapshot.collaboratorCpf));
-    heading("2. IDENTIFICAÇÃO DO EQUIPAMENTO");
-    field("Equipamento", snapshot.equipmentName); field("Marca/modelo", `${snapshot.equipmentBrand} / ${snapshot.equipmentModel}`);
-    field("Número de série ou patrimônio", [snapshot.equipmentSerial ? `Série ${snapshot.equipmentSerial}` : "", snapshot.equipmentAssetNumber ? `Patrimônio ${snapshot.equipmentAssetNumber}` : ""].filter(Boolean).join(" / "));
-    field("Acessórios incluídos", snapshot.equipmentAccessories); field("Estado de conservação", snapshot.equipmentCondition);
-    field("Condições de funcionamento e defeitos informados", `${snapshot.equipmentOperatingCondition}\nDefeitos informados: ${snapshot.equipmentDefects || "Não informados"}`);
+    heading(items ? "2. IDENTIFICAÇÃO DOS EQUIPAMENTOS" : "2. IDENTIFICAÇÃO DO EQUIPAMENTO");
+    for (const [index, equipment] of (items ?? [snapshot]).entries()) {
+      if (items) heading(`Equipamento ${index + 1} de ${items.length}`);
+      field("Equipamento", equipment.equipmentName); field("Marca/modelo", `${equipment.equipmentBrand} / ${equipment.equipmentModel}`);
+      field("Número de série ou patrimônio", [equipment.equipmentSerial ? `Série ${equipment.equipmentSerial}` : "", equipment.equipmentAssetNumber ? `Patrimônio ${equipment.equipmentAssetNumber}` : ""].filter(Boolean).join(" / "));
+      field("Acessórios incluídos", equipment.equipmentAccessories); field("Estado de conservação", equipment.equipmentCondition);
+      field("Condições de funcionamento e defeitos informados", `${equipment.equipmentOperatingCondition}\nDefeitos informados: ${equipment.equipmentDefects || "Não informados"}`);
+      if (items) field("Valor deste equipamento (R$)", money(equipment.totalValue));
+    }
     field("Valor total da compra (R$)", money(snapshot.totalValue));
     for (const text of sourceSection("2. IDENTIFICAÇÃO DO EQUIPAMENTO", "3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO")) paragraph(text);
     heading("3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO"); for (const text of sourceSection("3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO", "4. CONDIÇÕES DE PAGAMENTO")) paragraph(text);
