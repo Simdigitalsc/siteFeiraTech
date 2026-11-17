@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { type DocumentStorage } from "./document-storage";
+import { readOrderTerm } from "./order-term";
 
-const documentSelect = { id: true, fileName: true, type: true, createdAt: true } as const;
-const includeSale = { snapshot: true, documents: { select: documentSelect }, order: { select: { snapshot: true, documents: { select: documentSelect } } }, requestItem: { select: { request: { select: { number: true } } } } } satisfies Prisma.SaleInclude;
+const documentSelect = { id: true, fileName: true, type: true, createdAt: true, termRevision: { select: { number: true } } } as const;
+const revisionSelect = { id: true, number: true, snapshot: true, reason: true, actorName: true, createdAt: true, paymentChanged: true } as const;
+const latestRevision = { orderBy: { number: "desc" as const }, take: 1, select: revisionSelect };
+const includeSale = { snapshot: true, documents: { select: documentSelect, orderBy: { createdAt: "desc" as const } }, termRevisions: latestRevision, order: { select: { snapshot: true, documents: { select: documentSelect, orderBy: { createdAt: "desc" as const } }, termRevisions: latestRevision } }, requestItem: { select: { request: { select: { number: true } } } } } satisfies Prisma.SaleInclude;
 export function withOrderDocuments<T extends { documents: { id: string }[]; order: { documents: { id: string }[] } | null }>(sale: T): T {
   const documents = [...sale.documents];
   for (const document of sale.order?.documents ?? []) if (!documents.some(existing => existing.id === document.id)) documents.push(document);
@@ -23,13 +26,26 @@ export class SaleQueries {
       ...(text(filters.collaborator) ? { snapshot: { collaboratorName: { contains: text(filters.collaborator), mode: "insensitive" } } } : {}),
       ...(text(filters.product) ? { snapshot: { ...(text(filters.collaborator) ? { collaboratorName: { contains: text(filters.collaborator), mode: "insensitive" } } : {}), equipmentName: { contains: text(filters.product), mode: "insensitive" } } } : {}),
       ...(date && !Number.isNaN(date.getTime()) ? { saleDate: { gte: date, lt: new Date(date.getTime() + 86400000) } } : {}),
-      ...(methods.includes(filters.method ?? "") ? { paymentMethod: filters.method as Prisma.EnumPaymentMethodFilter["equals"] } : {}),
     };
+    if (methods.includes(filters.method ?? "")) {
+      const candidates = await this.db.sale.findMany({ where, include: includeSale, orderBy: { number: "desc" } });
+      const selected = candidates.filter(sale => {
+        const revision = sale.order?.termRevisions[0] ?? sale.termRevisions[0];
+        return (revision ? readOrderTerm(revision.snapshot).header.paymentMethod : sale.snapshot?.paymentMethod ?? sale.paymentMethod) === filters.method;
+      });
+      const count = selected.length, pages = Math.max(1, Math.ceil(count / 15)), page = Math.min(Math.max(Number.isSafeInteger(filters.page) ? filters.page! : 1, 1), pages);
+      return { sales: selected.slice((page-1)*15,page*15).map(sale => ({ ...withOrderDocuments(sale), currentRevision: sale.order?.termRevisions[0] ?? sale.termRevisions[0] ?? null })), count, pages, page };
+    }
     const count = await this.db.sale.count({ where }); const pages = Math.max(1, Math.ceil(count / 15)); const page = Math.min(Math.max(Number.isSafeInteger(filters.page) ? filters.page! : 1, 1), pages);
     const sales = await this.db.sale.findMany({ where, include: includeSale, orderBy: { number: "desc" }, skip: (page - 1) * 15, take: 15 });
-    return { sales: sales.map(withOrderDocuments), count, pages, page };
+    return { sales: sales.map(sale => ({ ...withOrderDocuments(sale), currentRevision: sale.order?.termRevisions[0] ?? sale.termRevisions[0] ?? null })), count, pages, page };
   }
-  async detail(id: string) { await this.authorize(); const sale = await this.db.sale.findUnique({ where: { id }, include: includeSale }); return sale ? withOrderDocuments(sale) : null; }
+  async detail(id: string) {
+    await this.authorize(); const sale = await this.db.sale.findUnique({ where: { id }, include: includeSale });
+    if (!sale) return null;
+    const revisions = await this.db.termRevision.findMany({ where: sale.orderId ? { orderId: sale.orderId } : { saleId: sale.id }, orderBy: { number: "desc" }, select: { id: true, number: true, actorName: true, reason: true, createdAt: true, paymentChanged: true } });
+    return { ...withOrderDocuments(sale), currentRevision: sale.order?.termRevisions[0] ?? sale.termRevisions[0] ?? null, revisions };
+  }
 }
 
 export type DocumentActor = { role: "ADMIN" | "COLLABORATOR"; ownerId: string };

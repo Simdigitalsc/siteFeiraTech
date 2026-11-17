@@ -21,7 +21,8 @@
     "test:http": "tsx --test tests/admin-http.integration.ts",
     "test:admin-native": "tsx --test tests/admin-accounts.native.integration.ts",
     "test:settings-native": "tsx --test tests/settings.native.integration.ts",
-    "test:orders-native": "tsx --test tests/order-sales.native.integration.ts"
+    "test:orders-native": "tsx --test tests/order-sales.native.integration.ts",
+    "test:revisions-native": "tsx --test tests/term-revisions.native.integration.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

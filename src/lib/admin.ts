@@ -84,7 +84,7 @@ export async function getAdminCollaborator(id: string) {
   await requireAdmin();
   return db.collaborator.findUnique({ where: { id }, select: { ...collaboratorSelect,
     requests: { include: { items: { include: { product: { select: { name: true } } } } }, orderBy: { createdAt: "desc" } },
-    sales: { include: { snapshot: true, documents: { select: { id: true, fileName: true, type: true } }, order: { select: { documents: { select: { id: true, fileName: true, type: true } } } } }, orderBy: { saleDate: "desc" } },
+    sales: { include: { snapshot: true, termRevisions: { orderBy: { number: "desc" }, take: 1, select: { number: true, snapshot: true } }, documents: { select: { id: true, fileName: true, type: true, termRevision: { select: { number: true } } } }, order: { select: { termRevisions: { orderBy: { number: "desc" }, take: 1, select: { number: true, snapshot: true } }, documents: { select: { id: true, fileName: true, type: true, termRevision: { select: { number: true } } } } } } }, orderBy: { saleDate: "desc" } },
   } });
 }
 export async function getAdminPerson(id: string) {

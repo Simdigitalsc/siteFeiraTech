@@ -264,3 +264,5 @@ A preparação para servidor Linux está em [docs/DEPLOY.md](docs/DEPLOY.md), co
 
 
 A conversão do pedido inteiro com termo compartilhado está descrita em [docs/CONVERSAO_PEDIDO.md](docs/CONVERSAO_PEDIDO.md). Preserva vendas e snapshots individuais, com um pagamento global e um PDF por pedido. Validação PostgreSQL nativa: `npm.cmd run test:orders-native`. Publicada em 16/11/2026 na release `dabb41a`; ver [docs/DEPLOY_CONVERSAO_PEDIDO.md](docs/DEPLOY_CONVERSAO_PEDIDO.md).
+
+Revisões administrativas de representantes, testemunha e pagamento com total fixo: [docs/REVISOES_TERMO.md](docs/REVISOES_TERMO.md). Preserva snapshots e PDFs anteriores; novo cronograma somente para pagamentos sem parcelas recebidas. Ainda não publicado em produção.

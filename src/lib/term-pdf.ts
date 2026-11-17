@@ -8,7 +8,7 @@ import { formatCpf, formatDate, paymentLabels, saleCode } from "./sale-validatio
 export type TermSnapshot = Omit<SaleSnapshot, "id" | "saleId" | "createdAt">;
 export interface TermRenderer {
   fingerprint(): Promise<string>;
-  render(snapshot: TermSnapshot, number: number, items?: TermSnapshot[]): Promise<Buffer>;
+  render(snapshot: TermSnapshot, number: number, items?: TermSnapshot[], edition?: { version: number; issuedAt: Date }): Promise<Buffer>;
 }
 
 export class PurchaseTermRenderer implements TermRenderer {
@@ -19,10 +19,10 @@ export class PurchaseTermRenderer implements TermRenderer {
     const paragraphs: string[] = JSON.parse(source.toString("utf8"));
     const required = ["1. IDENTIFICAÇÃO DAS PARTES", "2. IDENTIFICAÇÃO DO EQUIPAMENTO", "3. CARÁTER VOLUNTÁRIO DA AQUISIÇÃO", "4. CONDIÇÕES DE PAGAMENTO", "5. DESLIGAMENTO DO(A) COLABORADOR(A)", "6. ENTREGA E TRANSFERÊNCIA DO EQUIPAMENTO", "7. DISPOSIÇÕES GERAIS", "ASSINATURAS"];
     if (!required.every((heading) => paragraphs.includes(heading))) throw new Error("Modelo original do termo inválido ou incompleto.");
-    return { paragraphs, header, regular, bold, hash: createHash("sha256").update("purchase-term:v3:whole-order:single-witness").update(source).update(header).update(regular).update(bold).update(info).digest("hex") };
+    return { paragraphs, header, regular, bold, hash: createHash("sha256").update("purchase-term:v4:audited-revisions").update(source).update(header).update(regular).update(bold).update(info).digest("hex") };
   }
   async fingerprint() { return (await this.assets()).hash; }
-  async render(snapshot: TermSnapshot, number: number, items?: TermSnapshot[]) {
+  async render(snapshot: TermSnapshot, number: number, items?: TermSnapshot[], edition?: { version: number; issuedAt: Date }) {
     const assets = await this.assets();
     if (snapshot.termTemplateHash !== assets.hash) throw new Error("O modelo do termo mudou. Refaça a conferência antes de confirmar.");
     const doc = new PDFDocument({ size: "A4", autoFirstPage: false, bufferPages: true, margins: { top: 120, bottom: 115, left: 62, right: 62 }, info: { Title: `Termo de compra ${saleCode(number)}`, Author: snapshot.companyName, Subject: "Compra de equipamento usado" } });
@@ -40,6 +40,7 @@ export class PurchaseTermRenderer implements TermRenderer {
     const sourceSection = (start: string, next: string) => assets.paragraphs.slice(assets.paragraphs.indexOf(start) + 1, assets.paragraphs.indexOf(next)).filter((line) => line && !line.includes("____"));
     doc.font("Strong").fontSize(12).fillColor("#111111").text(items ? "TERMO INDIVIDUAL DE COMPRA DE EQUIPAMENTOS USADOS E AUTORIZAÇÃO DE DESCONTO EM FOLHA DE PAGAMENTO" : "TERMO INDIVIDUAL DE COMPRA DE EQUIPAMENTO USADO E AUTORIZAÇÃO DE DESCONTO EM FOLHA DE PAGAMENTO", { width, align: "center", lineGap: 3 });
     doc.moveDown(.5); doc.font("Body").fontSize(9).text(saleCode(number), { align: "right" });
+    if (edition) doc.text(`Versão ${edition.version} - Emitida em ${edition.issuedAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`, { align: "right" });
     heading("1. IDENTIFICAÇÃO DAS PARTES");
     field("EMPRESA", snapshot.companyName); if (snapshot.companyDocument) field("Documento da empresa", snapshot.companyDocument);
     field("COLABORADOR(A)", snapshot.collaboratorName); field("CPF", formatCpf(snapshot.collaboratorCpf));
@@ -76,7 +77,7 @@ export class PurchaseTermRenderer implements TermRenderer {
     const range = doc.bufferedPageRange();
     for (let i = 0; i < range.count; i++) {
       doc.switchToPage(i); const bottom = doc.page.margins.bottom; doc.page.margins.bottom = 0;
-      doc.font("Body").fontSize(8).fillColor("#555555").text(`${saleCode(number)} - Página ${i + 1} de ${range.count}`, 62, doc.page.height - 100, { width, height: 12, align: "right", lineBreak: false });
+      doc.font("Body").fontSize(8).fillColor("#555555").text(`${saleCode(number)}${edition ? ` - Versão ${edition.version}` : ""} - Página ${i + 1} de ${range.count}`, 62, doc.page.height - 100, { width, height: 12, align: "right", lineBreak: false });
       doc.page.margins.bottom = bottom;
     }
     doc.end(); return result;

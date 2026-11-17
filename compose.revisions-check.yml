@@ -1,0 +1,32 @@
+# Validação isolada: não combina com Compose nem volumes de produção.
+name: feira-tech-revisioncheck
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: revisioncheck
+      POSTGRES_DB: feiratech_revisioncheck
+      POSTGRES_PASSWORD: ${REVISIONCHECK_PASSWORD:?Defina segredo exclusivo no servidor}
+    volumes: [revision_db:/var/lib/postgresql/data]
+    networks: [check]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U revisioncheck -d feiratech_revisioncheck]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  check:
+    build:
+      context: .
+      target: migrate
+    image: feira-tech-revisioncheck-tests
+    user: "1001:1001"
+    environment:
+      DATABASE_URL: postgresql://revisioncheck:${REVISIONCHECK_PASSWORD}@db:5432/feiratech_revisioncheck
+    networks: [check]
+    depends_on:
+      db: {condition: service_healthy}
+    command: [node, node_modules/tsx/dist/cli.mjs, --test, tests/term-revisions.native.integration.ts]
+networks:
+  check: {internal: true}
+volumes:
+  revision_db:

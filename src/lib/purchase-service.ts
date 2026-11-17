@@ -131,7 +131,7 @@ export class PurchaseService {
     return this.transaction(async (tx, ownerId) => {
       const profile = await tx.collaborator.findUniqueOrThrow({ where: { id: ownerId }, select: profileSelect });
       const requests = await tx.purchaseRequest.findMany({ where: { collaboratorId: ownerId }, include: { items: { select: { quantity: true, unitPriceSnapshot: true } } }, orderBy: { number: "desc" } });
-      const sales = await tx.sale.findMany({ where: { collaboratorId: ownerId, status: "COMPLETED" }, include: { snapshot: true, documents: { select: { id: true, fileName: true, type: true } }, order: { select: { documents: { select: { id: true, fileName: true, type: true } } } } }, orderBy: { number: "desc" } });
+      const sales = await tx.sale.findMany({ where: { collaboratorId: ownerId, status: "COMPLETED" }, include: { snapshot: true, termRevisions: { orderBy: { number: "desc" }, take: 1, select: { number: true, snapshot: true } }, documents: { select: { id: true, fileName: true, type: true, termRevision: { select: { number: true } } } }, order: { select: { termRevisions: { orderBy: { number: "desc" }, take: 1, select: { number: true, snapshot: true } }, documents: { select: { id: true, fileName: true, type: true, termRevision: { select: { number: true } } } } } } }, orderBy: { number: "desc" } });
       return { profile, sales: sales.map(withOrderDocuments), requests: requests.map((request) => ({ id: request.id, number: request.number, status: request.status, createdAt: request.createdAt, completedAt: request.completedAt, itemCount: request.items.reduce((sum, item) => sum + item.quantity, 0), total: total(request.items).toFixed(2) })) };
     });
   }

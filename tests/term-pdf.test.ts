@@ -40,6 +40,21 @@ test("PDF A4 conserva cláusulas originais, campos brasileiros, paginação e te
   await assert.rejects(renderer.render({ ...snapshot, termTemplateHash: "0".repeat(64) }, 123), /modelo/);
 });
 
+test("nova via identifica versão e data, com responsáveis e pagamento corrigidos", async () => {
+  Object.assign(globalThis, { DOMMatrix, ImageData, Path2D });
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const renderer = new PurchaseTermRenderer(), fixture = termFixture(await renderer.fingerprint());
+  const snapshot = { ...fixture, representativeName: "REPRESENTANTE CORRIGIDO", witnessName: "TESTEMUNHA CORRIGIDA", totalValue: new Prisma.Decimal("120"), installmentBalance: new Prisma.Decimal("120"), installmentCount: 3, installmentValue: new Prisma.Decimal("40"), lastInstallmentValue: new Prisma.Decimal("40"), firstInstallmentDate: new Date("2027-01-31T00:00:00Z") };
+  const bytes = await renderer.render(snapshot, 1, undefined, { version: 2, issuedAt: new Date("2026-11-17T12:00:00Z") });
+  const task = getDocument({ data: new Uint8Array(bytes), useSystemFonts: false }), pdf = await task.promise;
+  try {
+    let text = "";
+    for (let i = 1; i <= pdf.numPages; i++) { const content = await (await pdf.getPage(i)).getTextContent(); const pageText = content.items.map(item => "str" in item ? item.str : "").join(" "); assert.ok(pageText.includes("Versão 2")); text += pageText + " "; }
+    for (const label of ["17/11/2026", "REPRESENTANTE CORRIGIDO", "TESTEMUNHA CORRIGIDA", "120,00", "40,00", "31/01/2027", "FTV-000001"]) assert.ok(text.includes(label), label);
+    assert.equal((text.match(/Assinatura:/g) ?? []).length, 3);
+  } finally { await task.destroy(); }
+});
+
 test("um único termo lista todos os equipamentos, total global, parcelas e três assinaturas", async () => {
   Object.assign(globalThis, { DOMMatrix, ImageData, Path2D });
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
