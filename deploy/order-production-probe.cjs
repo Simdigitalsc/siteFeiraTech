@@ -32,6 +32,15 @@ async function main() {
       assert.equal((form.match(/name="installmentCount"/g) || []).length, 1);
       console.info("Pedido aprovado real: botão único e formulário global validados, sem gravar conferência ou venda.");
     } else console.info("Não há pedido aprovado sem vendas; formulário não foi exercitado com dados reais.");
+    const completed = await db.sale.findFirst({ where: { status: "COMPLETED", snapshot: { isNot: null } }, select: { id: true } });
+    if (completed) {
+      const detail = await page(`/admin/vendas/${completed.id}`);
+      assert.ok(detail.includes("Revisar termo e gerar nova vers\u00e3o"));
+      const form = (await page(`/admin/vendas/${completed.id}/termo`)).replace(/<!--[\s\S]*?-->/g, "");
+      for (const name of ["representativeId", "witnessId", "reason", "acknowledged"]) assert.ok(form.includes(`name="${name}"`), name);
+      assert.match(form, /<input[^>]*name="totalValue"[^>]*readOnly|<input[^>]*readOnly[^>]*name="totalValue"/i);
+      console.info("Revisao: formulario autenticado, responsaveis, motivo e total protegido; sem emitir termo real.");
+    }
     const document = await db.saleDocument.findFirst({ where: { type: "PURCHASE_TERM" }, select: { id: true, sizeBytes: true, sha256: true, saleId: true } });
     if (document) {
       await page(`/admin/vendas/${document.saleId}`);

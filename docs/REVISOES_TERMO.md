@@ -1,6 +1,6 @@
 # Revisões administrativas do termo
 
-Implementação em 17/11/2026. **Ainda não publicada em produção.**
+Implementação e publicação em 17/11/2026, release **498613c**. Ver [relatório do deploy](DEPLOY_REVISOES_TERMO.md).
 
 ## Uso
 

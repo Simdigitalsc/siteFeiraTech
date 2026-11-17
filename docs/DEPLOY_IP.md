@@ -16,7 +16,7 @@ Na reabertura, foi preservada a imagem `317dc30`, o mesmo container PostgreSQL e
 - Healthchecks existentes; restart `unless-stopped` em app/banco. Migrations pelo serviço `migrate`, antes do app. Nenhuma migration ou regra de negócio foi modificada.
 - Backup do arquivo de ambiente anterior salvo como `.env.before-ip-*`, com permissões preservadas; segredo do banco não foi alterado nem reproduzido na documentação.
 
-A publicação inicial usou `~/feira-tech/releases/8a9ac48`, seguida de `7c77c03`. A release ativa agora é `~/feira-tech/releases/dabb41a`, acessível pelo link `~/feira-tech/current`. Usar sempre a release ativa para operação/build, evitando reconstruir uma versão antiga por engano. O histórico mais recente está em [DEPLOY_CONVERSAO_PEDIDO.md](DEPLOY_CONVERSAO_PEDIDO.md).
+A publicação inicial usou `~/feira-tech/releases/8a9ac48`, seguida de `7c77c03`. A release ativa agora é `~/feira-tech/releases/498613c`, acessível pelo link `~/feira-tech/current`. Usar sempre a release ativa para operação/build, evitando reconstruir uma versão antiga por engano. O histórico mais recente está em [DEPLOY_REVISOES_TERMO.md](DEPLOY_REVISOES_TERMO.md).
 
 O servidor usa NAT, com IP interno `172.17.1.2`. A verificação de fora da rede alcançou a Feira Tech em `45.235.54.130:3001`, portanto o caminho de entrada dessa porta já estava funcional. O UFW estava inativo; não foi habilitado nem reconfigurado globalmente, para preservar os outros sistemas. Não foram abertas outras portas, alteradas regras do roteador ou exposto o banco. Nginx e sistemas existentes não foram reconfigurados.
 
